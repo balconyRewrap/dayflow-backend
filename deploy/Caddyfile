@@ -1,0 +1,6 @@
+{$DAYFLOW_SITE:localhost} {
+    request_body {
+        max_size 5500000
+    }
+    reverse_proxy api:8000
+}
