@@ -1,0 +1,55 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: dayflow
+      POSTGRES_USER: dayflow
+      POSTGRES_PASSWORD: ${DAYFLOW_DATABASE_PASSWORD:?Set a database password}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dayflow -d dayflow"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+    volumes:
+      - production_db:/var/lib/postgresql/data
+    restart: unless-stopped
+  api:
+    build: .
+    environment:
+      DAYFLOW_DATABASE_NAME: dayflow
+      DAYFLOW_DATABASE_USER: dayflow
+      DAYFLOW_DATABASE_PASSWORD: ${DAYFLOW_DATABASE_PASSWORD:?Set a database password}
+      DAYFLOW_DATABASE_HOST: db
+      DAYFLOW_DATABASE_PORT: 5432
+      DAYFLOW_SECRET_KEY: ${DAYFLOW_SECRET_KEY:?Set a Django secret key}
+      DAYFLOW_ALLOWED_HOSTS: ${DAYFLOW_ALLOWED_HOSTS:?Set allowed host names}
+      DAYFLOW_LLM_API_KEY: ${DAYFLOW_LLM_API_KEY:-}
+      DAYFLOW_STT_API_KEY: ${DAYFLOW_STT_API_KEY:-}
+      DAYFLOW_LLM_MODEL: ${DAYFLOW_LLM_MODEL:-gpt-6-luna}
+      DAYFLOW_STT_MODEL: ${DAYFLOW_STT_MODEL:-gpt-transcribe}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:8000/readyz', headers={'Host': __import__('os').environ['DAYFLOW_ALLOWED_HOSTS'].split(',')[0].strip(), 'X-Forwarded-Proto': 'https'}), timeout=4)"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+  proxy:
+    image: caddy:2
+    environment:
+      DAYFLOW_SITE: ${DAYFLOW_SITE:-localhost}
+    ports:
+      - "${DAYFLOW_BIND:-127.0.0.1}:${DAYFLOW_HTTPS_PORT:-443}:443"
+      - "${DAYFLOW_BIND:-127.0.0.1}:${DAYFLOW_HTTP_PORT:-80}:80"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+volumes:
+  production_db:
+  caddy_data:

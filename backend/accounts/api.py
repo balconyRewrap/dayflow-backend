@@ -12,6 +12,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.serializers import TokenRefreshSerializer
+from rest_framework_simplejwt.token_blacklist.models import OutstandingToken
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
@@ -109,6 +110,13 @@ class LogoutInput(serializers.Serializer):
     refresh = serializers.CharField(max_length=4096)
 
 
+class DeleteAccountInput(serializers.Serializer):
+    password = serializers.CharField(
+        max_length=128, trim_whitespace=False, write_only=True
+    )
+    confirm = serializers.BooleanField()
+
+
 class LogoutView(APIView):
     @extend_schema(request=LogoutInput, responses={204: None})
     @transaction.atomic
@@ -130,7 +138,7 @@ class LogoutView(APIView):
 
 class AccountView(RetrieveUpdateAPIView):
     serializer_class = AccountSerializer
-    http_method_names = ["get", "patch", "head", "options"]
+    http_method_names = ["get", "patch", "delete", "head", "options"]
 
     def get_object(self):
         return self.request.user
@@ -140,3 +148,19 @@ class AccountView(RetrieveUpdateAPIView):
         account = Account.objects.select_for_update().get(pk=self.request.user.pk)
         serializer.instance = account
         serializer.save(planning_revision=account.planning_revision + 1)
+
+    @extend_schema(request=DeleteAccountInput, responses={204: None})
+    @transaction.atomic
+    def delete(self, request):
+        data = DeleteAccountInput(data=request.data)
+        data.is_valid(raise_exception=True)
+        account = Account.objects.select_for_update().get(pk=request.user.pk)
+        if not data.validated_data["confirm"] or not account.check_password(
+            data.validated_data["password"]
+        ):
+            raise serializers.ValidationError(
+                {"confirm": "Confirm deletion with your current password."}
+            )
+        OutstandingToken.objects.filter(user=account).delete()
+        account.delete()
+        return Response(status=204)

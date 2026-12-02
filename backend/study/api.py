@@ -19,7 +19,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .models import Availability, DailyCheckIn, StudyTask
-from .services import advance_revision, lock_account, set_task_status
+from .services import advance_revision, lock_account, set_task_status, write_check_in
 from .time_windows import (
     effective_windows,
     encode_windows,
@@ -253,8 +253,6 @@ class CheckInView(APIView):
         day = selected_date(date, account)
         data = CheckInSerializer(data=request.data)
         data.is_valid(raise_exception=True)
-        row, _ = DailyCheckIn.objects.update_or_create(
-            owner=account, day=day, defaults=data.validated_data
-        )
+        row = write_check_in(account, day, data.validated_data)
         advance_revision(account)
         return Response(CheckInSerializer(row).data)

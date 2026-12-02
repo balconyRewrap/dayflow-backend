@@ -18,6 +18,9 @@ INSTALLED_APPS = [
     "drf_spectacular",
     "accounts",
     "study",
+    "planning",
+    "assistant",
+    "execution",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -67,6 +70,7 @@ SPECTACULAR_SETTINGS = {
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
     "ENUM_NAME_OVERRIDES": {
-        "LowNormalHigh": [("low", "Low"), ("normal", "Normal"), ("high", "High")]
+        "LowNormalHigh": [("low", "Low"), ("normal", "Normal"), ("high", "High")],
+        "CognitiveLoad": [("low", "Low"), ("medium", "Medium"), ("high", "High")],
     },
 }

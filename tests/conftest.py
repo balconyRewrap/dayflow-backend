@@ -1,6 +1,7 @@
 import pytest
 from accounts.models import Account
 from rest_framework.test import APIClient
+from rest_framework_simplejwt.tokens import AccessToken
 
 
 @pytest.fixture
@@ -13,5 +14,5 @@ def account(db):
 @pytest.fixture
 def api(account):
     client = APIClient()
-    client.force_authenticate(account)
+    client.credentials(HTTP_AUTHORIZATION=f"Bearer {AccessToken.for_user(account)}")
     return client

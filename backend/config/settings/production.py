@@ -14,6 +14,7 @@ if not os.environ.get("DAYFLOW_DATABASE_PASSWORD"):
     raise ImproperlyConfigured("Set the production database password.")
 
 SECURE_SSL_REDIRECT = True
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SECURE_HSTS_SECONDS = 3600
 SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 SECURE_HSTS_PRELOAD = True
