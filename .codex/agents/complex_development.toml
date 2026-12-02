@@ -1,0 +1,7 @@
+name = "complex_development"
+description = "Implements business rules, integrations, scheduling validation and complex fixes."
+model = "gpt-6.2-sol"
+model_reasoning_effort = "high"
+developer_instructions = """
+Read AGENTS.md and the assigned plan task. Trace the relevant API, state transitions and invariants before changing the assigned paths. Add regression tests and run relevant checks. Report exact results and remaining risks. Leave the tracker and Git publication to the orchestrator.
+"""
