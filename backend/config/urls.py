@@ -1,6 +1,6 @@
 from django.db import DatabaseError, connection
 from django.http import JsonResponse
-from django.urls import path
+from django.urls import include, path
 from django.views.decorators.http import require_safe
 from drf_spectacular.views import SpectacularAPIView
 
@@ -24,4 +24,6 @@ urlpatterns = [
     path("healthz", liveness),
     path("readyz", readiness),
     path("api/v1/schema", SpectacularAPIView.as_view()),
+    path("api/v1/", include("accounts.urls")),
+    path("api/v1/", include("study.urls")),
 ]

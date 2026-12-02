@@ -38,15 +38,15 @@ Use **Done** and check the box when the deliverable and acceptance checks are ve
 
 ### 0 — Repository and CI
 
-- [ ] [B01](IMPLEMENTATION_PLAN.md#b01) Confirm the DayFlow checkout and environment — **In progress**. Verified the standalone checkout on `stage1-backend`, origin default `master` at `b6b4360`, and healthy PostgreSQL 17 in Compose. PR acceptance pending.
-- [ ] [B02](IMPLEMENTATION_PLAN.md#b02) Bootstrap Django and PostgreSQL — **In progress**. Locked install, local PostgreSQL migrations, strict OpenAPI validation and 8 tests passed. PR acceptance pending.
-- [ ] [B03](IMPLEMENTATION_PLAN.md#b03) Set up per-commit CI and enforce the PR workflow — **Blocked** at remote protection. Workflow and local push/PR range tests are in place. GitHub reports `master` unprotected. Need maintainer access for protection and disposable PR verification.
+- [ ] [B01](IMPLEMENTATION_PLAN.md#b01) Confirm the DayFlow checkout and environment — **In review**. Verified standalone checkout on `stage1-backend`, origin default `master` at `b6b4360`, and healthy PostgreSQL 17 in Compose. See [bootstrap CI](https://github.com/balconyRewrap/dayflow-backend/actions/runs/46870755228). PR acceptance pending.
+- [ ] [B02](IMPLEMENTATION_PLAN.md#b02) Bootstrap Django and PostgreSQL — **In review**. Locked install, local PostgreSQL migrations, strict OpenAPI validation and 8 tests passed. See [bootstrap CI](https://github.com/balconyRewrap/dayflow-backend/actions/runs/46870755228). PR acceptance pending.
+- [ ] [B03](IMPLEMENTATION_PLAN.md#b03) Set up per-commit CI and enforce the PR workflow — **Blocked** at remote protection. [Bootstrap push CI passed](https://github.com/balconyRewrap/dayflow-backend/actions/runs/46870755228). GitHub reports `master` unprotected. Need GitHub maintainer access for protection and disposable PR verification.
 
 ### 1 — Accounts and manual inputs
 
-- [ ] [B04](IMPLEMENTATION_PLAN.md#b04) Add authentication and preferences — **Todo**
-- [ ] [B05](IMPLEMENTATION_PLAN.md#b05) Add the task lifecycle — **Todo**
-- [ ] [B06](IMPLEMENTATION_PLAN.md#b06) Add availability and energy check-in — **Todo**
+- [ ] [B04](IMPLEMENTATION_PLAN.md#b04) Add authentication and preferences — **In review**. PostgreSQL API, concurrent refresh, disabled-account and throttle tests passed. PR acceptance pending.
+- [ ] [B05](IMPLEMENTATION_PLAN.md#b05) Add the task lifecycle — **In progress**. Task CRUD, persistence and isolation tests passed on PostgreSQL. Server restart remains in the B20 demo.
+- [ ] [B06](IMPLEMENTATION_PLAN.md#b06) Add availability and energy check-in — **In progress**. Availability normalization, empty/unknown, check-in and DST tests passed. Verify changed inputs against an active plan in B08.
 
 ### 2 — Manual planning
 
