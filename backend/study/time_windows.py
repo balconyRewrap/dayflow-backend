@@ -24,7 +24,10 @@ def parse_window(data, day, timezone):
     start, end = (parse_instant(data[key]) for key in ("start", "end"))
     zone = ZoneInfo(timezone)
     for instant in (start, end):
-        if instant.utcoffset() != instant.astimezone(zone).utcoffset():
+        if instant.utcoffset() not in (
+            timedelta(0),
+            instant.astimezone(zone).utcoffset(),
+        ):
             raise ValueError(
                 "The timestamp offset does not match the date and timezone."
             )

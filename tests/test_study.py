@@ -83,6 +83,12 @@ def test_dst_offsets():
         "Europe/Berlin",
     )
     assert fall[1] - fall[0] == timedelta(hours=1)
+    utc = parse_window(
+        {"start": "2026-10-25T00:10:00Z", "end": "2026-10-25T01:10:00Z"},
+        date(2026, 10, 25),
+        "Europe/Berlin",
+    )
+    assert utc == fall
     with pytest.raises(ValueError, match="offset"):
         parse_window(
             {"start": "2026-03-29T02:10:00+01:00", "end": "2026-03-29T03:30:00+02:00"},
