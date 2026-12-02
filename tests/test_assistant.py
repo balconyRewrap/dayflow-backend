@@ -1,10 +1,15 @@
 import io
+import json
 import wave
 from datetime import timedelta
 
 from assistant import dialogue, provider, scheduling
+from assistant.models import Conversation
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.management import call_command
 from execution.models import StudySession
+from httpx import Client, MockTransport, Response
+from openai import OpenAI
 from planning.models import PlanProposal
 from study.models import StudyTask
 from test_planning import DAY, PLAN, confirm, task
@@ -72,6 +77,50 @@ def test_agent_schedule_repairs_foreign_reference_and_requires_confirmation(
     assert calls == [False, True]
     assert api.get(PLAN).json()["revision"] is None
     assert confirm(api, response.json()["proposal"]).status_code == 200
+
+
+def test_openai_responses_adapter_sends_strict_schema_and_disables_storage(monkeypatch):
+    proposed = output("task-1")
+
+    def handle(request):
+        body = json.loads(request.content)
+        assert request.url.path == "/v1/responses"
+        assert body["store"] is False
+        assert body["text"]["format"]["strict"] is True
+        return Response(
+            200,
+            json={
+                "id": "resp_test",
+                "object": "response",
+                "model": "fixture",
+                "created_at": 1,
+                "status": "completed",
+                "output": [
+                    {
+                        "id": "msg_test",
+                        "type": "message",
+                        "role": "assistant",
+                        "status": "completed",
+                        "content": [
+                            {
+                                "type": "output_text",
+                                "annotations": [],
+                                "text": proposed.model_dump_json(),
+                            }
+                        ],
+                    }
+                ],
+            },
+        )
+
+    monkeypatch.setattr(
+        provider,
+        "get_client",
+        lambda *_: OpenAI(
+            api_key="fixture-only", http_client=Client(transport=MockTransport(handle))
+        ),
+    )
+    assert scheduling.request_schedule({"schema_version": 1}) == proposed
 
 
 def test_agent_schedule_exhaustion_and_stale_call_do_not_mutate(
@@ -159,8 +208,31 @@ def test_briefing_learning_counts_tasks_and_honors_clear(api, account, planning_
             )
     hints = api.get(today).json()["history_hints"]
     assert [(row["count"], row["median_ratio"]) for row in hints] == [(3, 1.5)]
+    assert (
+        api.patch("/api/v1/me", {"use_history": False}, format="json").status_code
+        == 200
+    )
+    assert api.get(today).json()["history_hints"] == []
+    assert (
+        api.patch("/api/v1/me", {"use_history": True}, format="json").status_code == 200
+    )
+    assert api.get(today).json()["history_hints"] == hints
     assert api.post("/api/v1/history/clear").status_code == 204
     assert api.get(today).json()["history_hints"] == []
+
+
+def test_retention_purge_preserves_tasks_and_recent_messages(
+    api, account, planning_day
+):
+    task(api)
+    old = Conversation.objects.create(owner=account)
+    new = Conversation.objects.create(owner=account)
+    Conversation.objects.filter(pk=old.pk).update(
+        updated_at=planning_day - timedelta(days=31)
+    )
+    call_command("purge_expired")
+    assert list(Conversation.objects.values_list("pk", flat=True)) == [new.pk]
+    assert StudyTask.objects.filter(owner=account).count() == 1
 
 
 def test_combined_assistant_proposal_confirms_task_and_plan_together(
@@ -216,3 +288,46 @@ def test_delete_account_requires_password_and_removes_owned_rows(api, account):
     assert api.delete("/api/v1/me", confirm_delete, format="json").status_code == 204
     assert api.get("/api/v1/me").status_code == 401
     assert not StudyTask.objects.filter(owner_id=account.pk).exists()
+
+
+def test_combined_proposal_rolls_back_task_if_schedule_no_longer_valid(
+    api, planning_day, monkeypatch
+):
+    enable(api)
+    monkeypatch.setattr(
+        "django.utils.timezone.now", lambda: planning_day + timedelta(minutes=50)
+    )
+
+    def fake(context, repair):
+        suggested = output(context["new_task_id"])
+        fields = dict.fromkeys(dialogue.ChangeFields.model_fields)
+        fields.update(title="Revisable task", estimate_minutes=30)
+        return dialogue.AssistantOutput(
+            **suggested.model_dump(),
+            changes=[
+                dialogue.SuggestedChange(
+                    kind="create_task",
+                    task_id=context["new_task_id"],
+                    fields=dialogue.ChangeFields(**fields),
+                )
+            ],
+        )
+
+    monkeypatch.setattr(dialogue, "request_reply", fake)
+    response = api.post(
+        "/api/v1/assistant/messages",
+        {
+            "message": "Read a chapter",
+            "date": DAY,
+            "base_revision": api.get(PLAN).json()["base_revision"],
+        },
+        format="json",
+    )
+    assert response.status_code == 200
+    proposal = response.json()["proposal"]
+    monkeypatch.setattr(
+        "django.utils.timezone.now", lambda: planning_day + timedelta(minutes=61)
+    )
+    assert confirm(api, proposal, accept_changes=True).status_code == 400
+    assert not StudyTask.objects.exists()
+    assert api.get(PLAN).json()["revision"] is None

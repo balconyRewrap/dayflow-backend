@@ -38,28 +38,28 @@ Use **Done** and check the box when the deliverable and acceptance checks are ve
 
 ### 0 — Repository and CI
 
-- [ ] [B01](IMPLEMENTATION_PLAN.md#b01) Confirm the DayFlow checkout and environment — **In review**. Verified standalone checkout on `stage1-backend`, origin default `master` at `b6b4360`, and healthy PostgreSQL 17 in Compose. See [bootstrap CI](https://github.com/balconyRewrap/dayflow-backend/actions/runs/46870755228). PR acceptance pending.
-- [ ] [B02](IMPLEMENTATION_PLAN.md#b02) Bootstrap Django and PostgreSQL — **In review**. Locked install, local PostgreSQL migrations, strict OpenAPI validation and 8 tests passed. See [bootstrap CI](https://github.com/balconyRewrap/dayflow-backend/actions/runs/46870755228). PR acceptance pending.
-- [ ] [B03](IMPLEMENTATION_PLAN.md#b03) Set up per-commit CI and enforce the PR workflow — **Blocked** at remote protection. [Bootstrap push CI passed](https://github.com/balconyRewrap/dayflow-backend/actions/runs/46870755228). GitHub reports `master` unprotected. Need GitHub maintainer access for protection and disposable PR verification.
+- [x] [B01](IMPLEMENTATION_PLAN.md#b01) Confirm the DayFlow checkout and environment — **Done**. Verified standalone checkout, `master` and healthy PostgreSQL 17 in Compose. [PR #1](https://github.com/balconyRewrap/dayflow-backend/pull/1).
+- [x] [B02](IMPLEMENTATION_PLAN.md#b02) Bootstrap Django and PostgreSQL — **Done**. Locked dependencies, fresh PostgreSQL migrations, strict OpenAPI validation and 8 bootstrap tests passed. [Bootstrap CI](https://github.com/balconyRewrap/dayflow-backend/actions/runs/46870755228).
+- [ ] [B03](IMPLEMENTATION_PLAN.md#b03) Set up per-commit CI and enforce the PR workflow — **Blocked** at remote enforcement. Push and [PR CI passed](https://github.com/balconyRewrap/dayflow-backend/actions/runs/46875777162). GitHub still reports `master` unprotected. Need maintainer API access for branch rules and disposable PR enforcement verification.
 
 ### 1 — Accounts and manual inputs
 
-- [ ] [B04](IMPLEMENTATION_PLAN.md#b04) Add authentication and preferences — **In review**. PostgreSQL API, concurrent refresh, disabled-account and throttle tests passed. PR acceptance pending.
-- [ ] [B05](IMPLEMENTATION_PLAN.md#b05) Add the task lifecycle — **In review**. Task CRUD, persistence and isolation tests passed on PostgreSQL. See B20 for deployment smoke.
+- [x] [B04](IMPLEMENTATION_PLAN.md#b04) Add authentication and preferences — **Done**. PostgreSQL API, concurrent refresh, disabled-account and throttle tests passed in the merged Stage 1 slice.
+- [x] [B05](IMPLEMENTATION_PLAN.md#b05) Add the task lifecycle — **Done**. Task CRUD and isolation tests passed. Fictional study records survived local restart and backup restore.
 - [ ] [B06](IMPLEMENTATION_PLAN.md#b06) Add availability and energy check-in — **In review**. Availability normalization, empty/unknown windows, check-in, DST, and stale plan input tests passed.
 
 ### 2 — Manual planning
 
-- [ ] [B07](IMPLEMENTATION_PLAN.md#b07) Model revisions and validate schedules — **In review**. Planning cases cover timing, availability, split policy, locks and high-focus accounting of actual work.
+- [x] [B07](IMPLEMENTATION_PLAN.md#b07) Model revisions and validate schedules — **Done**. Planning cases cover timing, availability, split policy, locks and high-focus accounting of actual work.
 - [ ] [B08](IMPLEMENTATION_PLAN.md#b08) Edit and confirm plan drafts — **In review**. Tests cover draft-only block IDs, stale/expired drafts, idempotent and concurrent confirmation, and rollback.
-- [ ] [B09](IMPLEMENTATION_PLAN.md#b09) Calculate deadline risk — **In review**. Tests cover candidate-specific late blocks, current-plan refresh, shortfall and unknown versus overdue.
+- [x] [B09](IMPLEMENTATION_PLAN.md#b09) Calculate deadline risk — **Done**. Tests cover candidate-specific late blocks, current-plan refresh, shortfall and unknown versus overdue.
 
 ### 3 — Execution and history
 
-- [ ] [B10](IMPLEMENTATION_PLAN.md#b10) Persist execution sessions and actual time — **In review**. PostgreSQL execution suite covers timing, pauses, concurrent starts, retry, and retrospective reports.
-- [ ] [B11](IMPLEMENTATION_PLAN.md#b11) Handle progress and reminder reconciliation — **In review**. Execution suite covers stale replies, explicit outcomes, revised energy, ownership and reminder eligibility.
+- [x] [B10](IMPLEMENTATION_PLAN.md#b10) Persist execution sessions and actual time — **Done**. PostgreSQL execution suite covers timing, pauses, concurrent starts, retry, and retrospective reports.
+- [x] [B11](IMPLEMENTATION_PLAN.md#b11) Handle progress and reminder reconciliation — **Done**. Execution suite covers stale replies, explicit outcomes, revised energy, ownership and reminder eligibility.
 - [ ] [B12](IMPLEMENTATION_PLAN.md#b12) Derive learning summaries and apply history controls — **In review**. Tests verify completion samples count per task and clear excludes old history.
-- [ ] [B13](IMPLEMENTATION_PLAN.md#b13) Serve the morning briefing — **In review**. Tests cover capacity and history hints, including unknown dates.
+- [x] [B13](IMPLEMENTATION_PLAN.md#b13) Serve the morning briefing — **Done**. Tests cover capacity and history hints, including unknown dates.
 
 ### 4 — AI and transcription
 
@@ -71,12 +71,12 @@ Use **Done** and check the box when the deliverable and acceptance checks are ve
 ### 5 — Release verification
 
 - [ ] [B18](IMPLEMENTATION_PLAN.md#b18) Finish privacy, retention and operational limits — **In review**. Account deletion, credentials, consent and manual fallback checks run in the full suite. Production image enforces request body limits.
-- [ ] [B19](IMPLEMENTATION_PLAN.md#b19) Verify deploy and restore — **Blocked** on an authorized public HTTPS target. Local production profile, fresh migrations, deploy checks, trusted TLS readiness and isolated PostgreSQL restore passed. See [deployment guide](deploy/README.md).
-- [ ] [B20](IMPLEMENTATION_PLAN.md#b20) Run the API demo and live provider checks — **In progress**. Live calls await authorized provider credentials.
+- [ ] [B19](IMPLEMENTATION_PLAN.md#b19) Verify deploy and restore — **Blocked** on an authorized public HTTPS target. Local production profile, fresh migrations, deploy checks, trusted TLS readiness, restart and restore of fictional records passed. See [deployment guide](deploy/README.md).
+- [ ] [B20](IMPLEMENTATION_PLAN.md#b20) Run the API demo and live provider checks — **Blocked** on authorized LLM/STT credentials and the follow-up PR review. The [manual API demo](docs/API_DEMO.md) passed over local HTTPS with the provider disabled, including execution and replan. Live provider scenarios remain unverified.
 
 ## Handoff command
 
-Stage 1 uses the `stage1-backend` topic branch. Bootstrap `e62d3db` passed GitHub push CI. Accounts and manual inputs were added in `a7fe68f`. Follow the checklist above for the integrated backend and the remaining acceptance checks. GitHub API access for opening PRs and configuring branch protection remains pending.
+The [Stage 1 implementation PR](https://github.com/balconyRewrap/dayflow-backend/pull/1) merged into `master` at `fdd2847`. The `stage1-verification` topic branch adds the demo, UTC round-trip fix, regressions and verification records. GitHub API access for opening its follow-up PR and configuring branch protection remains pending.
 
 Once the owner authorizes continuing backend development, run this from the DayFlow checkout:
 
@@ -86,3 +86,5 @@ Once the owner authorizes continuing backend development, run this from the DayF
 
 - B10–B11 execution review and fixes used the configured `complex_development` role, GPT-6.2 Sol with High reasoning. `DAYFLOW_DATABASE_NAME=dayflow_execution .venv/bin/pytest -q tests/test_execution.py --tb=short` passed 6 tests. The reviewer fixed reminder outcome precedence and verified migrations, Ruff and OpenAPI.
 - The orchestrator verified the integrated Stage 1 slice with `DAYFLOW_DATABASE_NAME=dayflow_integration .venv/bin/pytest -q --tb=short` (39 passed), Ruff, migration drift and strict OpenAPI. Local production Compose started on PostgreSQL 17, passed `check --deploy --fail-level WARNING`, answered `/readyz` over trusted local TLS, and restored a database with 31 migration records.
+- B20 demo artifacts used `routine_development`, GPT-6 Luna with High reasoning. The agent ran `python3 -m py_compile scripts/api_demo.py` and `python3 scripts/api_demo.py --help`. The orchestrator ran the full demo against Caddy/Gunicorn on trusted local HTTPS and verified the expected HTTP 503 with providers disabled. After an API restart, readiness recovered and a separate PostgreSQL restore contained all 4 fictional task rows. The deployed media validator accepted a synthetic M4A/AAC file via FFprobe.
+- The attempted `critical_review` run used the configured GPT-6.2 Astra Medium role and stopped at its usage limit before returning findings. The orchestrator reviewed confirmation directly and added a regression proving that a schedule whose time has passed rolls back the proposed task. The final run passed 43 PostgreSQL tests, Ruff, Django checks, migration drift and strict OpenAPI. The SDK HTTP fixture verified structured output and disabled provider storage. No live LLM or STT result has been recorded.

@@ -296,3 +296,17 @@ def test_replan_counts_recorded_high_load_once(api, planning_day, monkeypatch):
         draft(api, [block("09:40", "10:21", task_id=item)], key="too-much").status_code
         == 400
     )
+
+
+def test_lowering_budget_flags_current_plan_for_review(api, planning_day):
+    item = task(api, load="high")
+    proposal = draft(api, [block("09:00", "09:30", task_id=item)]).json()
+    assert confirm(api, proposal).status_code == 200
+    assert api.get(PLAN).json()["replan_needed"] is False
+    revised = api.put(
+        f"/api/v1/check-ins/{DAY}",
+        {"energy": "low", "high_focus_minutes": 15},
+        format="json",
+    )
+    assert revised.status_code == 200
+    assert api.get(PLAN).json()["replan_needed"] is True
