@@ -1,7 +1,7 @@
 from datetime import UTC
 
 from django.utils import timezone
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import extend_schema, extend_schema_view
 from planning.api import IDEMPOTENCY_HEADER
 from rest_framework import serializers
 from rest_framework.response import Response
@@ -202,10 +202,12 @@ class NewSessionView(APIView):
         )
 
 
-@extend_schema(
-    request=SelfReportInput,
-    responses={201: SessionOutput},
-    parameters=[IDEMPOTENCY_HEADER],
+@extend_schema_view(
+    post=extend_schema(
+        request=SelfReportInput,
+        responses={201: SessionOutput},
+        parameters=[IDEMPOTENCY_HEADER],
+    )
 )
 class SelfReportView(NewSessionView):
     input_serializer = SelfReportInput
@@ -235,16 +237,20 @@ class SessionTransitionView(APIView):
         )
 
 
-@extend_schema(
-    request=FinishInput, responses=SessionOutput, parameters=[IDEMPOTENCY_HEADER]
+@extend_schema_view(
+    post=extend_schema(
+        request=FinishInput, responses=SessionOutput, parameters=[IDEMPOTENCY_HEADER]
+    )
 )
 class FinishSessionView(SessionTransitionView):
     input_serializer = FinishInput
     action = "finish"
 
 
-@extend_schema(
-    request=CancelInput, responses=SessionOutput, parameters=[IDEMPOTENCY_HEADER]
+@extend_schema_view(
+    post=extend_schema(
+        request=CancelInput, responses=SessionOutput, parameters=[IDEMPOTENCY_HEADER]
+    )
 )
 class CancelSessionView(SessionTransitionView):
     input_serializer = CancelInput
