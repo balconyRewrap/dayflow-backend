@@ -168,6 +168,87 @@ def test_retro_rollover_and_clock(staff):
     assert retro.data["active_minutes"] == 19 and retro.data["completed_task"] is True
 
 
+def outcome_target(client, plan, block, action):
+    if action == "report":
+        return "/sessions/self-reports", {**target(plan, block), "active_minutes": 17}
+    started = post(client, "/sessions/start", "start", **target(plan, block))
+    assert started.status_code == 201 and started.data["remaining_minutes"] == 75
+    return f"/sessions/{started.data['id']}/finish", {"session_revision": 1}
+
+
+@pytest.mark.parametrize("action", ["finish", "report"])
+def test_unchanged_remainder_snapshots_latest_task_and_retry_preserves_new_edits(
+    staff, action
+):
+    _, owner, client, task, plan, block = staff
+    path, fields = outcome_target(client, plan, block, action)
+    assert (
+        client.patch(
+            f"{BASE}/tasks/{task.pk}", {"remaining_minutes": 55}, format="json"
+        ).status_code
+        == 200
+    )
+
+    payload = {**fields, "outcome": "session_finished", "preserve_remaining": True}
+    saved = post(client, path, "save", **payload)
+    assert saved.status_code == (201 if action == "report" else 200), saved.data
+    assert saved.data["remaining_minutes"] == 55
+    task.refresh_from_db()
+    assert task.remaining_minutes == 55
+
+    assert (
+        client.patch(
+            f"{BASE}/tasks/{task.pk}", {"remaining_minutes": 69}, format="json"
+        ).status_code
+        == 200
+    )
+    retry = post(client, path, "save", **payload)
+    assert retry.status_code == saved.status_code and retry.data == saved.data
+    task.refresh_from_db()
+    assert task.remaining_minutes == 69
+    assert StudySession.objects.filter(owner=owner).count() == 1
+
+
+@pytest.mark.parametrize("action", ["finish", "report"])
+def test_preserve_remainder_is_exclusive_with_explicit_clear_and_completion(
+    staff, action
+):
+    _, _, client, task, plan, block = staff
+    path, fields = outcome_target(client, plan, block, action)
+    conflict = post(
+        client,
+        path,
+        "conflict",
+        **fields,
+        outcome="session_finished",
+        preserve_remaining=True,
+        remaining_minutes=None,
+    )
+    assert conflict.status_code == 400
+    invalid_completion = post(
+        client,
+        path,
+        "invalid-complete",
+        **fields,
+        outcome="task_completed",
+        preserve_remaining=True,
+    )
+    assert invalid_completion.status_code == 400
+    task.refresh_from_db()
+    assert task.remaining_minutes == 75
+
+    payload = {**fields, "outcome": "session_finished", "remaining_minutes": None}
+    cleared = post(client, path, "clear", **payload)
+    assert cleared.status_code == (201 if action == "report" else 200), cleared.data
+    assert cleared.data["remaining_minutes"] is None
+    task.refresh_from_db()
+    assert task.remaining_minutes is None
+    assert (
+        post(client, path, "clear", **payload, preserve_remaining=False).data
+        == cleared.data
+    )
+
+
 def test_old_notification_and_awaiting_feedback(staff):
     clock, owner, client, task, plan, block = staff
     clock[0] += timedelta(minutes=40)

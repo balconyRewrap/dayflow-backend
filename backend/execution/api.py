@@ -63,9 +63,30 @@ class OutcomeInput(serializers.Serializer):
     remaining_minutes = serializers.IntegerField(
         min_value=0, max_value=14400, allow_null=True, required=False
     )
+    preserve_remaining = serializers.BooleanField(
+        required=False,
+        help_text=(
+            "When true, snapshot the task's current remaining minutes at commit. "
+            "Use for an open task and omit remaining_minutes."
+        ),
+    )
 
     def validate(self, attrs):
         attrs = super().validate(attrs)
+        preserve = attrs.get("preserve_remaining")
+        if not preserve:
+            # Keep the original idempotency payload for callers that omit the option.
+            attrs.pop("preserve_remaining", None)
+        if preserve and (
+            "remaining_minutes" in attrs or attrs["outcome"] == "task_completed"
+        ):
+            raise serializers.ValidationError(
+                {
+                    "preserve_remaining": (
+                        "Use only for an open task without an explicit remaining estimate."
+                    )
+                }
+            )
         if attrs["outcome"] == "task_completed" and attrs.get(
             "remaining_minutes"
         ) not in (0, None):

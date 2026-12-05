@@ -166,17 +166,29 @@ def update_task_outcome(task, complete, remaining):
         task.save(update_fields=["status", "remaining_minutes", "updated_at"])
 
 
+def lock_task(account, task_id):
+    return get_object_or_404(
+        StudyTask.objects.select_for_update(), owner=account, pk=task_id
+    )
+
+
+def outcome_remaining(task, complete, data):
+    if complete:
+        return 0
+    if data.get("preserve_remaining"):
+        return task.remaining_minutes
+    return data.get("remaining_minutes")
+
+
 def resolve_study_target(account, data):
     block = (
         current_block(account, data["plan_id"], data["block_id"])
         if "block_id" in data
         else None
     )
+    task = lock_task(account, block.task_id if block else data["task_id"])
     if block is not None:
-        task = block.task
         check_task_reference(data.get("task_id"), task)
-    else:
-        task = get_object_or_404(StudyTask, owner=account, pk=data["task_id"])
     writable_task(task)
     return task, block
 
@@ -242,7 +254,7 @@ def report_session(account, task, block, data, now):
         )
     outcome = data["outcome"]
     complete = outcome == "task_completed"
-    remaining = 0 if complete else data.get("remaining_minutes")
+    remaining = outcome_remaining(task, complete, data)
     fields = snapshot_fields(account, task, block, work_date, data)
     fields["remaining_minutes"] = remaining
     session = StudySession.objects.create(
@@ -265,6 +277,8 @@ def change_session(account_id, session_id, action, data, key):
     def write():
         now = timezone.now()
         session = owned_session(account, session_id)
+        if action == "finish":
+            session.task = lock_task(account, session.task_id)
         apply_transition(session, action, data, now)
         advance_revision(account)
         return session_payload(session, account, now)
@@ -333,7 +347,7 @@ def end_session(session, action, stamp, data):
         raise Conflict(
             "Reopen the archived task before completing it.", code="task_closed"
         )
-    session.remaining_minutes = (
-        0 if session.completed_task else data.get("remaining_minutes")
+    session.remaining_minutes = outcome_remaining(
+        session.task, session.completed_task, data
     )
     update_task_outcome(session.task, session.completed_task, session.remaining_minutes)
