@@ -88,3 +88,11 @@ Once the owner authorizes continuing backend development, run this from the DayF
 - The orchestrator verified the integrated Stage 1 slice with `DAYFLOW_DATABASE_NAME=dayflow_integration .venv/bin/pytest -q --tb=short` (39 passed), Ruff, migration drift and strict OpenAPI. Local production Compose started on PostgreSQL 17, passed `check --deploy --fail-level WARNING`, answered `/readyz` over trusted local TLS, and restored a database with 31 migration records.
 - B20 demo artifacts used `routine_development`, GPT-6 Luna with High reasoning. The agent ran `python3 -m py_compile scripts/api_demo.py` and `python3 scripts/api_demo.py --help`. The orchestrator ran the full demo against Caddy/Gunicorn on trusted local HTTPS and verified the expected HTTP 503 with providers disabled. After an API restart, readiness recovered and a separate PostgreSQL restore contained all 4 fictional task rows. The deployed media validator accepted a synthetic M4A/AAC file via FFprobe.
 - The attempted `critical_review` run used the configured GPT-6.2 Astra Medium role and stopped at its usage limit before returning findings. The orchestrator reviewed confirmation directly and added a regression proving that a schedule whose time has passed rolls back the proposed task. The final run passed 43 PostgreSQL tests, Ruff, Django checks, migration drift and strict OpenAPI. The SDK HTTP fixture verified structured output and disabled provider storage. No live LLM or STT result has been recorded.
+
+### Android API contract follow-up
+
+The OpenAPI 1.0.0 snapshot supplied to Android described the inherited base request
+serializers for session finish, cancel, and self-reports. The endpoints already use
+their action-specific serializers. The generated schema now documents those inputs
+and the account deletion confirmation body. Regression tests verify the emitted
+request schemas and idempotency headers.
