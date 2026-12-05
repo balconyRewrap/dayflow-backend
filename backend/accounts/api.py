@@ -149,7 +149,15 @@ class AccountView(RetrieveUpdateAPIView):
         serializer.instance = account
         serializer.save(planning_revision=account.planning_revision + 1)
 
-    @extend_schema(request=DeleteAccountInput, responses={204: None})
+    @extend_schema(
+        request=DeleteAccountInput,
+        responses={204: None},
+        description=(
+            "Permanently delete the authenticated account and its data. "
+            "Send an application/json body with confirm set to true and password "
+            "set to the current account password."
+        ),
+    )
     @transaction.atomic
     def delete(self, request):
         data = DeleteAccountInput(data=request.data)
