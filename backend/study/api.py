@@ -97,8 +97,12 @@ class DailyTaskSeriesInput(serializers.Serializer):
     description = serializers.CharField(
         max_length=4000, required=False, allow_blank=True, default=""
     )
-    subject = serializers.CharField(max_length=120, required=False, allow_blank=True, default="")
-    activity_type = serializers.CharField(max_length=60, required=False, default="other")
+    subject = serializers.CharField(
+        max_length=120, required=False, allow_blank=True, default=""
+    )
+    activity_type = serializers.CharField(
+        max_length=60, required=False, default="other"
+    )
     priority = serializers.ChoiceField(
         choices=StudyTask.Priority.choices,
         required=False,
@@ -119,7 +123,9 @@ class DailyTaskSeriesInput(serializers.Serializer):
 
 
 class DailyTaskSeriesView(APIView):
-    @extend_schema(request=DailyTaskSeriesInput, responses={201: TaskSerializer(many=True)})
+    @extend_schema(
+        request=DailyTaskSeriesInput, responses={201: TaskSerializer(many=True)}
+    )
     @transaction.atomic
     def post(self, request):
         account = lock_account(request.user.pk)
@@ -145,6 +151,7 @@ class DailyTaskSeriesView(APIView):
             [
                 StudyTask(
                     owner=account,
+                    series_day=day,
                     original_estimate_minutes=estimate,
                     estimate_minutes=estimate,
                     remaining_minutes=estimate,

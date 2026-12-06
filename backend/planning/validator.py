@@ -4,6 +4,7 @@ from dataclasses import dataclass, replace
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
+from django.db.models import Q
 from django.utils import timezone
 from execution.planning import planned_session_facts
 from rest_framework.exceptions import ValidationError
@@ -69,7 +70,11 @@ class Snapshot:
         self.now = now or timezone.now()
         self.tasks = {
             str(task.pk): task
-            for task in StudyTask.objects.filter(owner=account, status__in=ELIGIBLE)
+            for task in StudyTask.objects.filter(
+                Q(series_day=None) | Q(series_day=day),
+                owner=account,
+                status__in=ELIGIBLE,
+            )
         }
         self.availability = Availability.objects.filter(owner=account, day=day).first()
         self.free = effective_windows(self.availability)
@@ -143,6 +148,11 @@ def validate_candidate(state, candidate):
             raise ValidationError({"blocks": "Blocks must fit confirmed free time."})
         if task and task.deadline and end > task.deadline and task_id not in late:
             raise ValidationError({"late_task_ids": "Confirm late work explicitly."})
+        slot = getattr(state, "series_slots", {}).get(task_id)
+        if slot and not (slot[0] <= start < end <= slot[1]):
+            raise ValidationError(
+                {"blocks": "Keep the recurring task inside its requested interval."}
+            )
         blocks.append(
             ScheduleBlock(
                 block_id,
