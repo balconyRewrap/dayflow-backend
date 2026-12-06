@@ -65,6 +65,7 @@ class MessageView(APIView):
         data.is_valid(raise_exception=True)
         values = data.validated_data
         day = selected_date(values["date"].isoformat(), request.user)
+        request.user.request_id = getattr(request, "request_id", None)
         return Response(
             chat(
                 request.user,

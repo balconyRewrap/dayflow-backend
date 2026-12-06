@@ -1,4 +1,5 @@
 import json
+import logging
 import os
 import uuid
 from datetime import timedelta
@@ -26,6 +27,8 @@ from .scheduling import (
     _verify_output,
     build_context,
 )
+
+logger = logging.getLogger(__name__)
 
 
 class Window(StrictDTO):
@@ -95,10 +98,29 @@ def request_reply(context, repair):
                 store=False,
             )
     except SchemaError as error:
+        logger.warning(
+            "assistant_provider_schema_error repair=%s error_type=%s",
+            repair,
+            type(error).__name__,
+        )
         raise provider.InvalidProviderOutput() from error
-    except (APIConnectionError, APIStatusError) as error:
+    except APIStatusError as error:
+        logger.warning(
+            "assistant_provider_status_error repair=%s status=%s request_id=%s",
+            repair,
+            error.status_code,
+            getattr(error, "request_id", None),
+        )
+        raise provider.ProviderUnavailable() from error
+    except APIConnectionError as error:
+        logger.warning(
+            "assistant_provider_connection_error repair=%s error_type=%s",
+            repair,
+            type(error).__name__,
+        )
         raise provider.ProviderUnavailable() from error
     if response.output_parsed is None:
+        logger.warning("assistant_provider_empty_parsed_output repair=%s", repair)
         raise provider.InvalidProviderOutput()
     return response.output_parsed
 
@@ -212,6 +234,12 @@ def chat(account, day, expected, message, conversation_id):
                     )
                 )
         except (ValidationError, provider.InvalidProviderOutput) as error:
+            logger.warning(
+                "assistant_proposal_rejected request_id=%s attempt=%s error_type=%s",
+                getattr(account, "request_id", None),
+                attempt + 1,
+                type(error).__name__,
+            )
             if attempt:
                 raise provider.InvalidProviderOutput() from error
         else:
