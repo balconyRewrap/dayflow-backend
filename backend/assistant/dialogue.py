@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+import time
 import uuid
 from datetime import timedelta
 from typing import Literal
@@ -94,6 +95,14 @@ def request_reply(context, repair):
             "validation_feedback in the context. Keep all user-confirmation rules."
         )
     try:
+        started = time.monotonic()
+        if os.getenv("DJANGO_SETTINGS_MODULE", "").endswith("development"):
+            logger.warning(
+                "assistant_llm_request repair=%s model=%s input=%s",
+                repair,
+                os.getenv("DAYFLOW_LLM_MODEL", "gpt-6-luna"),
+                json.dumps(context, ensure_ascii=False, default=str),
+            )
         with provider.get_client("LLM", 12) as client:
             response = client.responses.parse(
                 model=os.getenv("DAYFLOW_LLM_MODEL", "gpt-6-luna"),
@@ -102,6 +111,16 @@ def request_reply(context, repair):
                 text_format=AssistantOutput,
                 max_output_tokens=3500,
                 store=False,
+            )
+        if os.getenv("DJANGO_SETTINGS_MODULE", "").endswith("development"):
+            logger.warning(
+                "assistant_llm_response repair=%s duration_seconds=%.2f parsed=%s output_text=%r",
+                repair,
+                time.monotonic() - started,
+                response.output_parsed.model_dump(mode="json")
+                if response.output_parsed
+                else None,
+                getattr(response, "output_text", None),
             )
     except SchemaError as error:
         logger.exception(
