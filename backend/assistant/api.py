@@ -1,3 +1,7 @@
+import json
+import logging
+import os
+
 from django.db import transaction
 from drf_spectacular.utils import extend_schema
 from planning.api import ProposalOutput
@@ -10,6 +14,8 @@ from study.services import lock_account
 
 from .dialogue import chat, conversation_for
 from .scheduling import generate
+
+logger = logging.getLogger(__name__)
 
 
 class GenerateInput(serializers.Serializer):
@@ -66,15 +72,20 @@ class MessageView(APIView):
         values = data.validated_data
         day = selected_date(values["date"].isoformat(), request.user)
         request.user.request_id = getattr(request, "request_id", None)
-        return Response(
-            chat(
-                request.user,
-                day,
-                values["base_revision"],
-                values["message"],
-                values.get("conversation_id"),
-            )
+        result = chat(
+            request.user,
+            day,
+            values["base_revision"],
+            values["message"],
+            values.get("conversation_id"),
         )
+        if os.getenv("DJANGO_SETTINGS_MODULE", "").endswith("development"):
+            logger.warning(
+                "assistant_http_response request_id=%s status=200 body=%s",
+                getattr(request, "request_id", None),
+                json.dumps(result, ensure_ascii=False, default=str),
+            )
+        return Response(result)
 
 
 class ConversationOutput(serializers.Serializer):
