@@ -1,4 +1,5 @@
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta
+from datetime import timezone as datetime_timezone
 from zoneinfo import ZoneInfo
 
 from django.db import transaction
@@ -83,6 +84,50 @@ class TaskSerializer(serializers.ModelSerializer):
         estimate = validated_data["estimate_minutes"]
         validated_data.setdefault("remaining_minutes", estimate)
         return super().create({**validated_data, "original_estimate_minutes": estimate})
+
+
+class DailyTaskSeriesInput(serializers.Serializer):
+    start_date = serializers.DateField()
+    title = serializers.CharField(max_length=200)
+    description = serializers.CharField(max_length=4000, required=False, allow_blank=True, default="")
+    subject = serializers.CharField(max_length=120, required=False, allow_blank=True, default="")
+    activity_type = serializers.CharField(max_length=60, required=False, default="other")
+    priority = serializers.ChoiceField(choices=StudyTask.Priority.choices, required=False, default=StudyTask.Priority.NORMAL)
+    load = serializers.ChoiceField(choices=StudyTask.Load.choices, required=False, default=StudyTask.Load.MEDIUM)
+    estimate_minutes = serializers.IntegerField(min_value=1, max_value=14400)
+    allow_split = serializers.BooleanField(required=False, default=True)
+
+
+class DailyTaskSeriesView(APIView):
+    @extend_schema(request=DailyTaskSeriesInput, responses={201: TaskSerializer(many=True)})
+    @transaction.atomic
+    def post(self, request):
+        account = lock_account(request.user.pk)
+        data = DailyTaskSeriesInput(data=request.data)
+        data.is_valid(raise_exception=True)
+        values = data.validated_data
+        start = values.pop("start_date")
+        estimate = values.pop("estimate_minutes")
+        try:
+            ZoneInfo(account.timezone)
+            if start < timezone.localdate(timezone=ZoneInfo(account.timezone)):
+                raise ValueError
+            dates = [start + timedelta(days=offset) for offset in range(365)]
+        except (ValueError, OverflowError) as error:
+            raise ValidationError({"start_date": "Choose a valid date from today onward."}) from error
+        tasks = StudyTask.objects.bulk_create([
+            StudyTask(
+                owner=account,
+                original_estimate_minutes=estimate,
+                estimate_minutes=estimate,
+                remaining_minutes=estimate,
+                deadline=datetime.combine(day, time.max, tzinfo=datetime_timezone.utc),
+                **values,
+            )
+            for day in dates
+        ])
+        advance_revision(account)
+        return Response(TaskSerializer(tasks, many=True).data, status=201)
 
 
 class TaskPagination(PageNumberPagination):
