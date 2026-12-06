@@ -32,3 +32,42 @@ def test_daily_task_series_rejects_bad_or_past_start_date(api, account, monkeypa
     assert api.post("/api/v1/tasks/daily-series", payload, format="json").status_code == 400
     payload["start_date"] = "invalid"
     assert api.post("/api/v1/tasks/daily-series", payload, format="json").status_code == 400
+
+
+def test_daily_task_series_can_select_iso_weekdays(api, account):
+    start = timezone.localdate() + timedelta(days=1)
+    response = api.post(
+        "/api/v1/tasks/daily-series",
+        {
+            "start_date": start.isoformat(),
+            "weekdays": [1, 3, 7],
+            "title": "Review vocabulary",
+            "estimate_minutes": 15,
+        },
+        format="json",
+    )
+    assert response.status_code == 201
+    tasks = response.json()
+    expected_days = [
+        start + timedelta(days=offset)
+        for offset in range(365)
+        if (start + timedelta(days=offset)).isoweekday() in {1, 3, 7}
+    ]
+    assert len(tasks) == len(expected_days)
+    assert [task["deadline"][:10] for task in tasks] == [
+        day.isoformat() for day in expected_days
+    ]
+
+
+def test_daily_task_series_rejects_duplicate_weekdays(api, account):
+    response = api.post(
+        "/api/v1/tasks/daily-series",
+        {
+            "start_date": (timezone.localdate() + timedelta(days=1)).isoformat(),
+            "weekdays": [1, 1],
+            "title": "Review vocabulary",
+            "estimate_minutes": 15,
+        },
+        format="json",
+    )
+    assert response.status_code == 400

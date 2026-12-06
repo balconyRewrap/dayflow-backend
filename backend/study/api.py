@@ -88,14 +88,34 @@ class TaskSerializer(serializers.ModelSerializer):
 
 class DailyTaskSeriesInput(serializers.Serializer):
     start_date = serializers.DateField()
+    weekdays = serializers.ListField(
+        child=serializers.IntegerField(min_value=1, max_value=7),
+        required=False,
+        allow_empty=False,
+    )
     title = serializers.CharField(max_length=200)
-    description = serializers.CharField(max_length=4000, required=False, allow_blank=True, default="")
+    description = serializers.CharField(
+        max_length=4000, required=False, allow_blank=True, default=""
+    )
     subject = serializers.CharField(max_length=120, required=False, allow_blank=True, default="")
     activity_type = serializers.CharField(max_length=60, required=False, default="other")
-    priority = serializers.ChoiceField(choices=StudyTask.Priority.choices, required=False, default=StudyTask.Priority.NORMAL)
-    load = serializers.ChoiceField(choices=StudyTask.Load.choices, required=False, default=StudyTask.Load.MEDIUM)
+    priority = serializers.ChoiceField(
+        choices=StudyTask.Priority.choices,
+        required=False,
+        default=StudyTask.Priority.NORMAL,
+    )
+    load = serializers.ChoiceField(
+        choices=StudyTask.Load.choices,
+        required=False,
+        default=StudyTask.Load.MEDIUM,
+    )
     estimate_minutes = serializers.IntegerField(min_value=1, max_value=14400)
     allow_split = serializers.BooleanField(required=False, default=True)
+
+    def validate_weekdays(self, value):
+        if len(set(value)) != len(value):
+            raise serializers.ValidationError("Weekdays must not contain duplicates.")
+        return value
 
 
 class DailyTaskSeriesView(APIView):
@@ -107,6 +127,7 @@ class DailyTaskSeriesView(APIView):
         data.is_valid(raise_exception=True)
         values = data.validated_data
         start = values.pop("start_date")
+        weekdays = values.pop("weekdays", None)
         estimate = values.pop("estimate_minutes")
         try:
             ZoneInfo(account.timezone)
@@ -114,18 +135,27 @@ class DailyTaskSeriesView(APIView):
                 raise ValueError
             dates = [start + timedelta(days=offset) for offset in range(365)]
         except (ValueError, OverflowError) as error:
-            raise ValidationError({"start_date": "Choose a valid date from today onward."}) from error
-        tasks = StudyTask.objects.bulk_create([
-            StudyTask(
-                owner=account,
-                original_estimate_minutes=estimate,
-                estimate_minutes=estimate,
-                remaining_minutes=estimate,
-                deadline=datetime.combine(day, time.max, tzinfo=datetime_timezone.utc),
-                **values,
-            )
-            for day in dates
-        ])
+            raise ValidationError(
+                {"start_date": "Choose a valid date from today onward."}
+            ) from error
+        if weekdays is not None:
+            weekday_set = set(weekdays)
+            dates = [day for day in dates if day.isoweekday() in weekday_set]
+        tasks = StudyTask.objects.bulk_create(
+            [
+                StudyTask(
+                    owner=account,
+                    original_estimate_minutes=estimate,
+                    estimate_minutes=estimate,
+                    remaining_minutes=estimate,
+                    deadline=datetime.combine(
+                        day, time.max, tzinfo=datetime_timezone.utc
+                    ),
+                    **values,
+                )
+                for day in dates
+            ]
+        )
         advance_revision(account)
         return Response(TaskSerializer(tasks, many=True).data, status=201)
 
