@@ -54,7 +54,10 @@ class ChangeFields(StrictDTO):
     start_date: str | None
     weekdays: list[int] | None
     time: str | None
+    start_time: str | None
     duration_minutes: int | None
+    frequency: Literal["daily", "weekly"] | None
+    end_date: str | None
     reason: str | None
 
 
@@ -145,7 +148,15 @@ ALLOWED = {
     "create_task": TASK_FIELDS,
     "update_task": TASK_FIELDS,
     "create_daily_series": (TASK_FIELDS - {"deadline", "remaining_minutes"})
-    | {"start_date", "weekdays", "time", "duration_minutes"},
+    | {
+        "start_date",
+        "weekdays",
+        "time",
+        "start_time",
+        "duration_minutes",
+        "frequency",
+        "end_date",
+    },
     "archive_task": {"reason"},
     "delete_task": {"reason"},
     "check_in": {"energy", "high_focus_minutes"},
@@ -163,17 +174,21 @@ def verify_changes(output, new_ids):
         expected_id = action.task_id
         creates = action.kind in {"create_task", "create_daily_series"}
         daily = action.kind in {"availability", "check_in"}
-        allowed_ids = new_ids
         key = action.kind if daily else expected_id
-        if payload.keys() - ALLOWED[action.kind]:
+        unsupported = payload.keys() - ALLOWED[action.kind]
+        if unsupported:
             raise ValidationError(
-                {"changes": f"{action.kind} contains unsupported fields."}
+                {
+                    "changes": f"{action.kind} contains unsupported fields: {sorted(unsupported)}."
+                }
             )
         if key in seen:
             raise ValidationError({"changes": f"Duplicate {action.kind} action."})
-        if creates and expected_id not in allowed_ids:
+        if creates and (not expected_id or len(expected_id) > 64):
             raise ValidationError(
-                {"changes": "Creation must reference one supplied new_task_ids value."}
+                {
+                    "changes": "Creation must provide a valid task ID for candidate references."
+                }
             )
         if daily != (expected_id is None):
             raise ValidationError(

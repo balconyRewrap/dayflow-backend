@@ -133,7 +133,9 @@ def _create_series(state, task_id, payload, persist):
     duration = fields.pop("duration_minutes", None)
     if duration is not None:
         fields["estimate_minutes"] = duration
-    clock = fields.pop("time", None)
+    clock = fields.pop("time", fields.pop("start_time", None))
+    fields.pop("frequency", None)
+    fields.pop("end_date", None)
     data = DailyTaskSeriesInput(data=fields)
     data.is_valid(raise_exception=True)
     values = data.validated_data
