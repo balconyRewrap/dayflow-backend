@@ -263,6 +263,23 @@ def chat(account, day, expected, message, conversation_id):
         stage = "provider_response"
         try:
             output = request_reply(context, bool(attempt))
+            if output.kind == "clarification":
+                if not 1 <= len(output.message.strip()) <= 500:
+                    raise provider.InvalidProviderOutput()
+                changes = []
+                entries = []
+                reply = output.message.strip()
+                return _record(
+                    account.pk,
+                    day,
+                    expected,
+                    conversation_id,
+                    message,
+                    output.kind,
+                    reply,
+                    changes,
+                    entries,
+                )
             stage = "change_schema"
             changes = verify_changes(output, new_ids)
             if output.kind == "proposal":
@@ -287,13 +304,7 @@ def chat(account, day, expected, message, conversation_id):
                 ):
                     raise provider.InvalidProviderOutput()
                 entries = []
-                reply = (
-                    output.message.strip()
-                    if output.kind == "clarification"
-                    else (
-                        "Review the verified plan, remaining estimates and deadline risks in the briefing."
-                    )
-                )
+                reply = "Review the verified plan, remaining estimates and deadline risks in the briefing."
         except (ValidationError, provider.InvalidProviderOutput) as error:
             error_codes = (
                 error.get_codes() if isinstance(error, ValidationError) else None

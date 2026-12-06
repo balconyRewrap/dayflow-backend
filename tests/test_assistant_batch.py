@@ -103,7 +103,9 @@ def test_series_change_accepts_missing_task_id_and_model_remaining_estimate():
     assert changes[0]["payload"]["remaining_minutes"] == 60
 
 
-def test_change_only_proposal_marks_schedule_as_not_requested(api, planning_day, monkeypatch):  # noqa: F811
+def test_change_only_proposal_marks_schedule_as_not_requested(
+    api, planning_day, monkeypatch
+):  # noqa: F811
     enable(api)
     task_id = "70f8d9d3-883f-4f3d-b025-574e659f2f47"
 
@@ -139,3 +141,46 @@ def test_change_only_proposal_marks_schedule_as_not_requested(api, planning_day,
     assert response.status_code == 200
     assert response.json()["proposal"]["candidates"][0]["schedule"] is False
     assert response.json()["message"] == "Create the task"
+
+
+def test_clarification_discards_unconfirmed_changes(api, planning_day, monkeypatch):  # noqa: F811
+    enable(api)
+
+    def reply(context, repair):
+        return dialogue.AssistantOutput(
+            kind="clarification",
+            candidates=[],
+            message="Уточни точное время окна доступности.",
+            changes=[
+                dialogue.SuggestedChange(
+                    kind="create_daily_series",
+                    task_id=None,
+                    fields=dialogue.ChangeFields(
+                        **(
+                            dict.fromkeys(dialogue.ChangeFields.model_fields)
+                            | {
+                                "title": "Words",
+                                "start_date": "2026-05-11",
+                                "duration_minutes": 60,
+                            }
+                        )
+                    ),
+                )
+            ],
+        )
+
+    monkeypatch.setattr(dialogue, "request_reply", reply)
+    response = api.post(
+        "/api/v1/assistant/messages",
+        {
+            "message": "Change my availability and create a daily series",
+            "date": DAY,
+            "base_revision": api.get(PLAN).json()["base_revision"],
+        },
+        format="json",
+    )
+    assert response.status_code == 200
+    assert response.json()["kind"] == "clarification"
+    assert response.json()["message"] == "Уточни точное время окна доступности."
+    assert response.json()["proposal"] is None
+    assert not StudyTask.objects.exists()
