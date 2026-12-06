@@ -86,7 +86,10 @@ def request_reply(context, repair):
         "Use distinct new_task_ids for each create action and reference them in candidates. For series use start_date, ISO weekdays (null for daily), local time HH:MM and duration_minutes. Reference a series ID only when it occurs on the plan date. When asked to plan, include valid candidates after applying proposed changes, including check-in and availability explicitly supplied by the user. For task-only changes, return no candidates."
     )
     if repair:
-        instructions += " The previous response failed server validation. Repair it."
+        instructions += (
+            " The previous response failed server validation. Repair it using the "
+            "validation_feedback in the context. Keep all user-confirmation rules."
+        )
     try:
         with provider.get_client("LLM", 12) as client:
             response = client.responses.parse(
@@ -162,13 +165,22 @@ def verify_changes(output, new_ids):
         daily = action.kind in {"availability", "check_in"}
         allowed_ids = new_ids
         key = action.kind if daily else expected_id
-        if (
-            payload.keys() - ALLOWED[action.kind]
-            or key in seen
-            or (creates and expected_id not in allowed_ids)
-            or (daily != (expected_id is None))
-        ):
-            raise ValidationError({"changes": "Invalid or duplicate assistant change."})
+        if payload.keys() - ALLOWED[action.kind]:
+            raise ValidationError(
+                {"changes": f"{action.kind} contains unsupported fields."}
+            )
+        if key in seen:
+            raise ValidationError({"changes": f"Duplicate {action.kind} action."})
+        if creates and expected_id not in allowed_ids:
+            raise ValidationError(
+                {"changes": "Creation must reference one supplied new_task_ids value."}
+            )
+        if daily != (expected_id is None):
+            raise ValidationError(
+                {
+                    "changes": f"{action.kind} must {'omit' if daily else 'include'} task_id."
+                }
+            )
         seen.add(key)
         changes.append({"kind": action.kind, "id": expected_id, "payload": payload})
     return changes
@@ -253,6 +265,7 @@ def chat(account, day, expected, message, conversation_id):
             )
             if attempt:
                 raise provider.InvalidProviderOutput() from error
+            context["validation_feedback"] = str(error.detail)[:1000]
         else:
             return _record(
                 account.pk,
