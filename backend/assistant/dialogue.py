@@ -98,29 +98,30 @@ def request_reply(context, repair):
                 store=False,
             )
     except SchemaError as error:
-        logger.warning(
-            "assistant_provider_schema_error repair=%s error_type=%s",
-            repair,
-            type(error).__name__,
+        logger.exception(
+            "assistant_provider_schema_error repair=%s error=%r", repair, error
         )
         raise provider.InvalidProviderOutput() from error
     except APIStatusError as error:
-        logger.warning(
-            "assistant_provider_status_error repair=%s status=%s request_id=%s",
+        logger.exception(
+            "assistant_provider_status_error repair=%s status=%s request_id=%s error=%r",
             repair,
             error.status_code,
             getattr(error, "request_id", None),
+            error,
         )
         raise provider.ProviderUnavailable() from error
     except APIConnectionError as error:
-        logger.warning(
-            "assistant_provider_connection_error repair=%s error_type=%s",
-            repair,
-            type(error).__name__,
+        logger.exception(
+            "assistant_provider_connection_error repair=%s error=%r", repair, error
         )
         raise provider.ProviderUnavailable() from error
     if response.output_parsed is None:
-        logger.warning("assistant_provider_empty_parsed_output repair=%s", repair)
+        logger.error(
+            "assistant_provider_empty_parsed_output repair=%s raw_output=%r",
+            repair,
+            getattr(response, "output_text", None),
+        )
         raise provider.InvalidProviderOutput()
     return response.output_parsed
 
@@ -241,13 +242,14 @@ def chat(account, day, expected, message, conversation_id):
             error_codes = (
                 error.get_codes() if isinstance(error, ValidationError) else None
             )
-            logger.warning(
-                "assistant_proposal_rejected request_id=%s attempt=%s stage=%s error_type=%s error_codes=%s",
+            logger.exception(
+                "assistant_proposal_rejected request_id=%s attempt=%s stage=%s error_type=%s error_codes=%s error=%r",
                 getattr(account, "request_id", None),
                 attempt + 1,
                 stage,
                 type(error).__name__,
                 error_codes,
+                error,
             )
             if attempt:
                 raise provider.InvalidProviderOutput() from error
