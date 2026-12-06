@@ -1362,6 +1362,8 @@ components:
         estimate_suggestion:
           type: object
           additionalProperties: {}
+        schedule:
+          type: boolean
       required:
       - blocks
       - id

@@ -114,6 +114,7 @@ class PlanOutput(PlanDetails):
 class CandidateOutput(PlanDetails):
     id = serializers.UUIDField()
     estimate_suggestion = serializers.DictField(required=False)
+    schedule = serializers.BooleanField(required=False)
 
 
 class ProposedChangeOutput(serializers.Serializer):

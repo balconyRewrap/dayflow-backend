@@ -330,6 +330,7 @@ def _change_only():
             "id": str(uuid.uuid4()),
             "strategy": "assistant",
             "blocks": [],
+            "schedule": False,
         },
     }
 

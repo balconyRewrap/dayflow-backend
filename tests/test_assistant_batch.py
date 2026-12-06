@@ -101,3 +101,40 @@ def test_series_change_accepts_missing_task_id_and_model_remaining_estimate():
     changes = dialogue.verify_changes(response, [str(uuid4())])
     assert changes[0]["id"]
     assert changes[0]["payload"]["remaining_minutes"] == 60
+
+
+def test_change_only_proposal_marks_schedule_as_not_requested(api, planning_day, monkeypatch):
+    enable(api)
+    task_id = "70f8d9d3-883f-4f3d-b025-574e659f2f47"
+
+    def reply(context, repair):
+        return dialogue.AssistantOutput(
+            kind="proposal",
+            candidates=[],
+            message="Create the task",
+            changes=[
+                dialogue.SuggestedChange(
+                    kind="create_task",
+                    task_id=task_id,
+                    fields=dialogue.ChangeFields(
+                        **(
+                            dict.fromkeys(dialogue.ChangeFields.model_fields)
+                            | {"title": "Vocabulary", "estimate_minutes": 30}
+                        )
+                    ),
+                )
+            ],
+        )
+
+    monkeypatch.setattr(dialogue, "request_reply", reply)
+    response = api.post(
+        "/api/v1/assistant/messages",
+        {
+            "message": "Create a vocabulary task",
+            "date": DAY,
+            "base_revision": api.get(PLAN).json()["base_revision"],
+        },
+        format="json",
+    )
+    assert response.status_code == 200
+    assert response.json()["proposal"]["candidates"][0]["schedule"] is False
