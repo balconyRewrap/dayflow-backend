@@ -205,13 +205,17 @@ def chat(account, day, expected, message, conversation_id):
     ]
     for attempt in range(2):
         state = Snapshot(account, day)
+        stage = "provider_response"
         try:
             output = request_reply(context, bool(attempt))
+            stage = "change_schema"
             changes = verify_changes(output, new_ids)
             if output.kind == "proposal":
                 if not (changes or output.candidates):
                     raise provider.InvalidProviderOutput()
+                stage = "proposed_changes_validation"
                 apply_changes(state, changes)
+                stage = "candidate_schedule_validation"
                 entries = (
                     _verify_output(state, output, context)
                     if output.candidates
@@ -234,11 +238,16 @@ def chat(account, day, expected, message, conversation_id):
                     )
                 )
         except (ValidationError, provider.InvalidProviderOutput) as error:
+            error_codes = (
+                error.get_codes() if isinstance(error, ValidationError) else None
+            )
             logger.warning(
-                "assistant_proposal_rejected request_id=%s attempt=%s error_type=%s",
+                "assistant_proposal_rejected request_id=%s attempt=%s stage=%s error_type=%s error_codes=%s",
                 getattr(account, "request_id", None),
                 attempt + 1,
+                stage,
                 type(error).__name__,
+                error_codes,
             )
             if attempt:
                 raise provider.InvalidProviderOutput() from error
