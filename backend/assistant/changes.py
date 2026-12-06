@@ -130,6 +130,7 @@ def _remove_task(state, kind, task_id, persist):
 
 def _create_series(state, task_id, payload, persist):
     fields = dict(payload)
+    fields.pop("remaining_minutes", None)
     duration = fields.pop("duration_minutes", None)
     if duration is not None:
         fields["estimate_minutes"] = duration

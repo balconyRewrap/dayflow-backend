@@ -72,3 +72,32 @@ def test_assistant_confirms_series_and_multiple_actions(api, planning_day, monke
     )
     assert DailyCheckIn.objects.get().high_focus_minutes == 45
     assert confirm(api, proposal, accept_changes=True).json() == result.json()
+
+
+def test_series_change_accepts_missing_task_id_and_model_remaining_estimate():
+    from uuid import uuid4
+
+    action = dialogue.SuggestedChange(
+        kind="create_daily_series",
+        task_id=None,
+        fields=dialogue.ChangeFields(
+            **(
+                dict.fromkeys(dialogue.ChangeFields.model_fields)
+                | {
+                    "title": "Words",
+                    "start_date": DAY,
+                    "duration_minutes": 60,
+                    "remaining_minutes": 60,
+                }
+            )
+        ),
+    )
+    response = dialogue.AssistantOutput(
+        kind="proposal",
+        candidates=[],
+        message="Create the series",
+        changes=[action],
+    )
+    changes = dialogue.verify_changes(response, [str(uuid4())])
+    assert changes[0]["id"]
+    assert changes[0]["payload"]["remaining_minutes"] == 60

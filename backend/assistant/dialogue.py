@@ -156,6 +156,7 @@ ALLOWED = {
         "duration_minutes",
         "frequency",
         "end_date",
+        "remaining_minutes",
     },
     "archive_task": {"reason"},
     "delete_task": {"reason"},
@@ -169,10 +170,17 @@ def verify_changes(output, new_ids):
         raise ValidationError({"changes": "Too many changes in one proposal."})
     changes = []
     seen = set()
+    new_id_index = 0
     for action in output.changes:
         payload = action.fields.model_dump(exclude_none=True)
         expected_id = action.task_id
         creates = action.kind in {"create_task", "create_daily_series"}
+        if creates and not expected_id:
+            if new_id_index >= len(new_ids):
+                raise ValidationError({"changes": "Too many task creation actions."})
+            expected_id = new_ids[new_id_index]
+        if creates:
+            new_id_index += 1
         daily = action.kind in {"availability", "check_in"}
         key = action.kind if daily else expected_id
         unsupported = payload.keys() - ALLOWED[action.kind]
