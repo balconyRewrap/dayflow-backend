@@ -103,7 +103,7 @@ def test_series_change_accepts_missing_task_id_and_model_remaining_estimate():
     assert changes[0]["payload"]["remaining_minutes"] == 60
 
 
-def test_change_only_proposal_marks_schedule_as_not_requested(api, planning_day, monkeypatch):
+def test_change_only_proposal_marks_schedule_as_not_requested(api, planning_day, monkeypatch):  # noqa: F811
     enable(api)
     task_id = "70f8d9d3-883f-4f3d-b025-574e659f2f47"
 
@@ -138,3 +138,4 @@ def test_change_only_proposal_marks_schedule_as_not_requested(api, planning_day,
     )
     assert response.status_code == 200
     assert response.json()["proposal"]["candidates"][0]["schedule"] is False
+    assert response.json()["message"] == "Create the task"
