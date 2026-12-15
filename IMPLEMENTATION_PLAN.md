@@ -291,7 +291,7 @@ A dependency can support subsequent local work once its needed code and tests ar
 2. Allow only approved draft operations. Validate provisional task and day-input changes in memory, then produce a combined preview where appropriate.
 3. Resolve temporary references and apply approved changes through B08 confirmation. Apply conversation retention and history-control behavior.
 
-**Verify** — Test ambiguity, follow-up context, unsupported operations, nested ownership, clear/deleted accounts, rejection without domain mutations, and rollback of a combined confirmation. Verify typed input through the public message route.
+**Verify** — Test ambiguity, follow-up context, unsupported operations, nested ownership, clear/deleted accounts, rejection without domain mutations, and rollback of a combined confirmation. Verify typed input through the public message route. Cover explicit availability changes when windows are absent or confirmed empty; include user-timed recurring tasks as exact fixed blocks even without general availability, and never place movable work outside confirmed windows. Convert empty schedule candidates to change-only proposals. Cover bulk deletion of owned tasks beyond the single-action limit and preserve task history by archiving affected tasks. Assistant and schedule LLM calls use a 60-second per-call timeout, with provider automatic retries disabled.
 
 **P02–P06, P09, A03, A10–A11.**
 

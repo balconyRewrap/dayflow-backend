@@ -384,6 +384,7 @@ def test_reminder_eligibility_pause_resume_and_overrun(staff):
     assert done.status_code == 200
     assert done.data["ended_late"] is True and done.data["completed_task"] is True
     final = client.get(path).data
+    assert final["blocks"][0]["outcome"] == "completed"
     assert (
         final["blocks"][0]["eligible"] is False
         and final["blocks"][0]["reported_missed"] is False
