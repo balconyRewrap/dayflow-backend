@@ -1,0 +1,8 @@
+{
+  "model": {
+    "name": "auto"
+  },
+  "experimental": {
+    "enableAgents": true
+  }
+}

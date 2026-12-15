@@ -72,5 +72,10 @@ SPECTACULAR_SETTINGS = {
     "ENUM_NAME_OVERRIDES": {
         "LowNormalHigh": [("low", "Low"), ("normal", "Normal"), ("high", "High")],
         "CognitiveLoad": [("low", "Low"), ("medium", "Medium"), ("high", "High")],
+        "StudyTaskStatus": [
+            ("pending", "Pending"),
+            ("completed", "Completed"),
+            ("archived", "Archived"),
+        ],
     },
 }

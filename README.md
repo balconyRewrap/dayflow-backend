@@ -30,6 +30,20 @@ uv run --locked python backend/manage.py runserver
 
 In another terminal, `curl --fail http://127.0.0.1:8000/readyz` checks the database connection. Run `uv run --locked pytest`, `uv run --locked ruff check .` and `uv run --locked ruff format --check .` before submitting a PR. Local defaults target the Compose database on port 55432. Override settings with exported environment variables as needed.
 
+## Android replan demo
+
+Start the backend with the real LLM and transcription providers configured, then run:
+
+```sh
+uv run --locked python scripts/replan_demo.py --base-url http://127.0.0.1:8000
+```
+
+Each run creates a fresh fictional account, a confirmed plan, a locked seminar and a 60-minute focus budget. Run it before 19:30 Berlin time, then sign in on Android with the printed demo credentials. Open Calendar on the printed date to show the original plan.
+
+Open Assistant, accept external processing on the demo account, and say the printed phrase. Stop recording, check the transcript and send it. The request reserves two busy intervals, leaving 80 minutes for 105 minutes of study. Show the old and new times for the colloquium, the unchanged seminar, and any unallocated minutes. Reject the first proposal and verify the original calendar. Send the request again, accept the availability and schedule changes, and reopen Calendar on the same date to compare with the preview. The exact proposed times can vary.
+
+The PostgreSQL regression `uv run --locked pytest -q tests/test_replan_demo.py` substitutes only the model response and verifies the preview, rejection, confirmation and calendar through the API. The full backend suite passed 66 tests. Two local smoke tests on fictional accounts verified the real LLM, an unallocated task, a moved block and a matching confirmed calendar. One used typed input, and the other used a synthetic WAV recording through the real transcription endpoint.
+
 ## Backend task tracker
 
 Update this checklist in the same PR as the task. Each unchecked item has one status. Use **Todo** for work yet to start, **In progress** for partial work, **In review** for a PR with remaining review or CI, and **Blocked** when an external dependency prevents the next step. List the missing step or blocker on the task line. The first unfinished task whose implementation prerequisites are met is the next one to pick up.
@@ -46,6 +60,8 @@ Use **Done** and check the box when the deliverable and acceptance checks are ve
 
 - [x] [B04](IMPLEMENTATION_PLAN.md#b04) Add authentication and preferences — **Done**. PostgreSQL API, concurrent refresh, disabled-account and throttle tests passed in the merged Stage 1 slice.
 - [x] [B05](IMPLEMENTATION_PLAN.md#b05) Add the task lifecycle — **Done**. Task CRUD and isolation tests passed. Fictional study records survived local restart and backup restore.
+- Demo availability defaults to 05:00–23:00 in the account timezone. A busy-only availability update subtracts busy intervals from those hours. A supplied free list can narrow the day. New plan blocks and timed assistant series must fit the permitted hours. Backend verification: 63 tests passed.
+
 - [ ] [B06](IMPLEMENTATION_PLAN.md#b06) Add availability and energy check-in — **In review**. Availability normalization, empty/unknown windows, check-in, DST, and stale plan input tests passed.
 
 ### 2 — Manual planning
@@ -64,8 +80,8 @@ Use **Done** and check the box when the deliverable and acceptance checks are ve
 ### 4 — AI and transcription
 
 - [ ] [B14](IMPLEMENTATION_PLAN.md#b14) Build bounded LLM context and a structured adapter — **In review**. Strict DTO and context tests run with a provider substitute. Live calls tracked under B20.
-- [ ] [B15](IMPLEMENTATION_PLAN.md#b15) Generate and replan verified schedules — **In review**. Tests verify repair, consent, stale results and explicit confirmation.
-- [ ] [B16](IMPLEMENTATION_PLAN.md#b16) Add the planning assistant — **In review**. Combined task and schedule confirmation and owned conversation removal tested.
+- [ ] [B15](IMPLEMENTATION_PLAN.md#b15) Generate and replan verified schedules — **In review**. Tests verify repair, consent, stale results and explicit confirmation. The Android demo regression covers the replan diff, rejection and confirmed calendar through the API.
+- [ ] [B16](IMPLEMENTATION_PLAN.md#b16) Add the planning assistant — **In review**. Tests cover one-request multi-task planning, multiple series on different dates, fixed-time series without general availability, availability proposal and confirmation, delete-all with history retention and account isolation, and owned conversation removal. Assistant and schedule provider calls allow 60 seconds; full suite: 61 passed.
 - [ ] [B17](IMPLEMENTATION_PLAN.md#b17) Add file transcription — **In review**. WAV parsing, acknowledgment, malformed inputs and provider-failure handling verified. Live transcript tracked under B20.
 
 ### 5 — Release verification

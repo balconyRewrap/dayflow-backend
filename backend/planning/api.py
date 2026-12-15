@@ -114,6 +114,28 @@ class PlanOutput(PlanDetails):
 class CandidateOutput(PlanDetails):
     id = serializers.UUIDField()
     estimate_suggestion = serializers.DictField(required=False)
+    schedule = serializers.BooleanField(required=False)
+
+
+class ProposedChangeOutput(serializers.Serializer):
+    kind = serializers.ChoiceField(
+        choices=[
+            "create_task",
+            "create_daily_series",
+            "update_task",
+            "archive_task",
+            "delete_task",
+            "check_in",
+            "availability",
+        ]
+    )
+    id = serializers.UUIDField(allow_null=True)
+    payload = serializers.DictField(
+        help_text=(
+            "Action fields. A daily series takes title, start_date, optional ISO weekdays "
+            "(1-7; omitted means daily), estimate_minutes or duration_minutes, and optional local time (HH:MM)."
+        )
+    )
 
 
 class ProposalOutput(serializers.Serializer):
@@ -124,7 +146,7 @@ class ProposalOutput(serializers.Serializer):
     status = serializers.CharField()
     expires_at = serializers.DateTimeField()
     candidates = CandidateOutput(many=True)
-    proposed_changes = serializers.ListField(child=serializers.DictField())
+    proposed_changes = ProposedChangeOutput(many=True)
 
 
 IDEMPOTENCY_HEADER = OpenApiParameter(

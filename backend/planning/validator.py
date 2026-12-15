@@ -4,11 +4,12 @@ from dataclasses import dataclass, replace
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
+from django.db.models import Q
 from django.utils import timezone
 from execution.planning import planned_session_facts
 from rest_framework.exceptions import ValidationError
 from study.models import Availability, DailyCheckIn, StudyTask
-from study.time_windows import effective_windows, parse_window
+from study.time_windows import effective_windows, parse_window, planning_window
 
 from .models import PlanRevision
 
@@ -69,18 +70,34 @@ class Snapshot:
         self.now = now or timezone.now()
         self.tasks = {
             str(task.pk): task
-            for task in StudyTask.objects.filter(owner=account, status__in=ELIGIBLE)
+            for task in StudyTask.objects.filter(
+                Q(series_day=None) | Q(series_day=day),
+                owner=account,
+                status__in=ELIGIBLE,
+            )
         }
         self.availability = Availability.objects.filter(owner=account, day=day).first()
-        self.free = effective_windows(self.availability)
+        self.free = effective_windows(self.availability, day, account.timezone)
         self.check_in = DailyCheckIn.objects.filter(owner=account, day=day).first()
         self.execution = planned_session_facts(account, day, self.now)
         self.active = PlanRevision.objects.filter(
             owner=account, day=day, active=True
         ).first()
+        records = list(self.active.blocks.select_related("task")) if self.active else []
+        self.completed_task_ids = {
+            str(block.task_id)
+            for block in records
+            if block.task and block.task.status == StudyTask.Status.COMPLETED
+        }
         self.previous = {
             str(block.allocation_id): ScheduleBlock.from_record(block, self.now)
-            for block in (self.active.blocks.all() if self.active else ())
+            for block in records
+            if not (
+                block.task
+                and block.task.status == StudyTask.Status.ARCHIVED
+                and str(block.allocation_id)
+                not in self.execution.recorded_allocation_ids
+            )
         }
         for key in self.execution.recorded_allocation_ids & self.previous.keys():
             self.previous[key] = replace(self.previous[key], fixed=True)
@@ -139,10 +156,23 @@ def validate_candidate(state, candidate):
             and start < state.execution.open_commitment_end
         ):
             raise ValidationError({"blocks": "Keep time for the active study session."})
+        lower, upper = planning_window(state.day, zone.key)
+        if not lower <= start < end <= upper:
+            raise ValidationError(
+                {"blocks": "Schedule between 05:00 and 23:00 local time."}
+            )
+        slot = getattr(state, "series_slots", {}).get(task_id)
+        requested_fixed_series_slot = slot is not None and (start, end) == slot
         if not any(lower <= start < end <= upper for lower, upper in state.free):
             raise ValidationError({"blocks": "Blocks must fit confirmed free time."})
         if task and task.deadline and end > task.deadline and task_id not in late:
             raise ValidationError({"late_task_ids": "Confirm late work explicitly."})
+        if slot and not requested_fixed_series_slot:
+            raise ValidationError(
+                {
+                    "blocks": "Use the full exact time interval requested for this recurring task."
+                }
+            )
         blocks.append(
             ScheduleBlock(
                 block_id,

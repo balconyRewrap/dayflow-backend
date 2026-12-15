@@ -1,0 +1,2739 @@
+openapi: 3.0.3
+info:
+  title: DayFlow API
+  version: 1.0.0
+paths:
+  /api/v1/assistant/conversations/{conversation_id}:
+    get:
+      operationId: assistant_conversations_retrieve
+      parameters:
+      - in: path
+        name: conversation_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - assistant
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationOutput'
+          description: ''
+    delete:
+      operationId: assistant_conversations_destroy
+      parameters:
+      - in: path
+        name: conversation_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - assistant
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/assistant/messages:
+    post:
+      operationId: assistant_messages_create
+      tags:
+      - assistant
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MessageInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/MessageInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MessageInput'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageOutput'
+          description: ''
+  /api/v1/assistant/transcribe:
+    post:
+      operationId: assistant_transcribe_create
+      tags:
+      - assistant
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Upload'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Transcript'
+          description: ''
+  /api/v1/auth/login:
+    post:
+      operationId: auth_login_create
+      description: |-
+        Takes a set of user credentials and returns an access and refresh JSON web
+        token pair to prove the authentication of those credentials.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenObtainPair'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TokenObtainPair'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TokenObtainPair'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenObtainPair'
+          description: ''
+  /api/v1/auth/logout:
+    post:
+      operationId: auth_logout_create
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LogoutInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LogoutInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LogoutInput'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/auth/refresh:
+    post:
+      operationId: auth_refresh_create
+      description: |-
+        Takes a refresh type JSON web token and returns an access type JSON web
+        token if the refresh token is valid.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LockedRefresh'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LockedRefresh'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LockedRefresh'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LockedRefresh'
+          description: ''
+  /api/v1/auth/register:
+    post:
+      operationId: auth_register_create
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Register'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Register'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Register'
+        required: true
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Register'
+          description: ''
+  /api/v1/availability/{date}:
+    get:
+      operationId: availability_retrieve
+      parameters:
+      - in: path
+        name: date
+        schema:
+          type: string
+        required: true
+      tags:
+      - availability
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AvailabilityOutput'
+          description: ''
+    put:
+      operationId: availability_update
+      parameters:
+      - in: path
+        name: date
+        schema:
+          type: string
+        required: true
+      tags:
+      - availability
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AvailabilityInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AvailabilityInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AvailabilityInput'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AvailabilityOutput'
+          description: ''
+  /api/v1/briefing/{date}:
+    get:
+      operationId: briefing_retrieve
+      parameters:
+      - in: path
+        name: date
+        schema:
+          type: string
+        required: true
+      tags:
+      - briefing
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Briefing'
+          description: ''
+  /api/v1/calendar:
+    get:
+      operationId: calendar_retrieve
+      parameters:
+      - in: query
+        name: end
+        schema:
+          type: string
+          format: date
+        required: true
+      - in: query
+        name: start
+        schema:
+          type: string
+          format: date
+        required: true
+      tags:
+      - calendar
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalendarOutput'
+          description: ''
+  /api/v1/check-ins/{date}:
+    get:
+      operationId: check_ins_retrieve
+      parameters:
+      - in: path
+        name: date
+        schema:
+          type: string
+        required: true
+      tags:
+      - check-ins
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckIn'
+          description: ''
+    put:
+      operationId: check_ins_update
+      parameters:
+      - in: path
+        name: date
+        schema:
+          type: string
+        required: true
+      tags:
+      - check-ins
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckIn'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CheckIn'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CheckIn'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckIn'
+          description: ''
+  /api/v1/deadline-risks:
+    get:
+      operationId: deadline_risks_list
+      tags:
+      - deadline-risks
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Risk'
+          description: ''
+  /api/v1/history/clear:
+    post:
+      operationId: history_clear_create
+      tags:
+      - history
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/me:
+    get:
+      operationId: me_retrieve
+      tags:
+      - me
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+          description: ''
+    patch:
+      operationId: me_partial_update
+      tags:
+      - me
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAccount'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedAccount'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedAccount'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+          description: ''
+    delete:
+      operationId: me_destroy
+      description: Permanently delete the authenticated account and its data. Send
+        an application/json body with confirm set to true and password set to the
+        current account password.
+      tags:
+      - me
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/plans/{date}:
+    get:
+      operationId: plans_retrieve
+      parameters:
+      - in: path
+        name: date
+        schema:
+          type: string
+        required: true
+      tags:
+      - plans
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanOutput'
+          description: ''
+  /api/v1/plans/{date}/drafts:
+    post:
+      operationId: plans_drafts_create
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: date
+        schema:
+          type: string
+        required: true
+      tags:
+      - plans
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DraftInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DraftInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DraftInput'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProposalOutput'
+          description: ''
+  /api/v1/plans/generate:
+    post:
+      operationId: plans_generate_create
+      tags:
+      - plans
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenerateInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/GenerateInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/GenerateInput'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenerateOutput'
+          description: ''
+  /api/v1/plans/replan:
+    post:
+      operationId: plans_replan_create
+      tags:
+      - plans
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenerateInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/GenerateInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/GenerateInput'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenerateOutput'
+          description: ''
+  /api/v1/progress-check-ins:
+    post:
+      operationId: progress_check_ins_create
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        required: true
+      tags:
+      - progress-check-ins
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProgressInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ProgressInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProgressInput'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProgressOutput'
+          description: ''
+  /api/v1/proposals/{proposal_id}:
+    get:
+      operationId: proposals_retrieve
+      parameters:
+      - in: path
+        name: proposal_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - proposals
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProposalOutput'
+          description: ''
+    patch:
+      operationId: proposals_partial_update
+      parameters:
+      - in: path
+        name: proposal_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - proposals
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedDraftInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedDraftInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedDraftInput'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProposalOutput'
+          description: ''
+  /api/v1/proposals/{proposal_id}/confirm:
+    post:
+      operationId: proposals_confirm_create
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: proposal_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - proposals
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ConfirmInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ConfirmInput'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanOutput'
+          description: ''
+  /api/v1/proposals/{proposal_id}/reject:
+    post:
+      operationId: proposals_reject_create
+      parameters:
+      - in: path
+        name: proposal_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - proposals
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProposalOutput'
+          description: ''
+  /api/v1/reminders/{date}:
+    get:
+      operationId: reminders_retrieve
+      parameters:
+      - in: path
+        name: date
+        schema:
+          type: string
+        required: true
+      tags:
+      - reminders
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReminderOutput'
+          description: ''
+  /api/v1/sessions/{session_id}:
+    get:
+      operationId: sessions_retrieve
+      parameters:
+      - in: path
+        name: session_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - sessions
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionOutput'
+          description: ''
+  /api/v1/sessions/{session_id}/cancel:
+    post:
+      operationId: sessions_cancel_create
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: session_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - sessions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CancelInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CancelInput'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionOutput'
+          description: ''
+  /api/v1/sessions/{session_id}/finish:
+    post:
+      operationId: sessions_finish_create
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: session_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - sessions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FinishInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FinishInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FinishInput'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionOutput'
+          description: ''
+  /api/v1/sessions/{session_id}/pause:
+    post:
+      operationId: sessions_pause_create
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: session_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - sessions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransitionInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TransitionInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TransitionInput'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionOutput'
+          description: ''
+  /api/v1/sessions/{session_id}/resume:
+    post:
+      operationId: sessions_resume_create
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: session_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - sessions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransitionInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TransitionInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TransitionInput'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionOutput'
+          description: ''
+  /api/v1/sessions/current:
+    get:
+      operationId: sessions_current_retrieve
+      tags:
+      - sessions
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CurrentSessionOutput'
+          description: ''
+  /api/v1/sessions/self-reports:
+    post:
+      operationId: sessions_self_reports_create
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        required: true
+      tags:
+      - sessions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SelfReportInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SelfReportInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SelfReportInput'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionOutput'
+          description: ''
+  /api/v1/sessions/start:
+    post:
+      operationId: sessions_start_create
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        required: true
+      tags:
+      - sessions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/StartInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/StartInput'
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionOutput'
+          description: ''
+  /api/v1/tasks:
+    get:
+      operationId: tasks_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - archived
+          - completed
+          - in_progress
+          - pending
+      tags:
+      - tasks
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTaskList'
+          description: ''
+    post:
+      operationId: tasks_create
+      tags:
+      - tasks
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Task'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Task'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Task'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+          description: ''
+  /api/v1/tasks/{id}:
+    get:
+      operationId: tasks_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - tasks
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+          description: ''
+    patch:
+      operationId: tasks_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - tasks
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedTask'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedTask'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedTask'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+          description: ''
+  /api/v1/tasks/{id}/archive:
+    post:
+      operationId: tasks_archive_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - tasks
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+          description: ''
+  /api/v1/tasks/{id}/complete:
+    post:
+      operationId: tasks_complete_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - tasks
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+          description: ''
+  /api/v1/tasks/{id}/reopen:
+    post:
+      operationId: tasks_reopen_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - tasks
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+          description: ''
+  /api/v1/tasks/daily-series:
+    post:
+      operationId: tasks_daily_series_create
+      tags:
+      - tasks
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DailyTaskSeriesInput'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DailyTaskSeriesInput'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DailyTaskSeriesInput'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Task'
+          description: ''
+components:
+  schemas:
+    Account:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+        timezone:
+          type: string
+          maxLength: 64
+        rest_minutes:
+          type: integer
+          maximum: 120
+          minimum: 0
+        use_history:
+          type: boolean
+        provider_processing_acknowledged:
+          type: boolean
+        reminders_enabled:
+          type: boolean
+        reminder_minutes:
+          type: integer
+          maximum: 180
+          minimum: 5
+        morning_reminder_time:
+          type: string
+          format: time
+          nullable: true
+        planning_revision:
+          type: integer
+          readOnly: true
+      required:
+      - email
+      - id
+      - planning_revision
+    ActionEnum:
+      enum:
+      - on_track
+      - completed
+      - need_more_time
+      - not_started
+      - need_break
+      - harder_than_expected
+      - energy_changed
+      type: string
+      description: |-
+        * `on_track` - on_track
+        * `completed` - completed
+        * `need_more_time` - need_more_time
+        * `not_started` - not_started
+        * `need_break` - need_break
+        * `harder_than_expected` - harder_than_expected
+        * `energy_changed` - energy_changed
+    AvailabilityInput:
+      type: object
+      properties:
+        free:
+          type: array
+          description: Defaults to 05:00–23:00 local time when omitted.
+          items:
+            $ref: '#/components/schemas/Window'
+        busy:
+          type: array
+          items:
+            $ref: '#/components/schemas/Window'
+    AvailabilityOutput:
+      type: object
+      properties:
+        free:
+          type: array
+          items:
+            $ref: '#/components/schemas/Window'
+        busy:
+          type: array
+          items:
+            $ref: '#/components/schemas/Window'
+        date:
+          type: string
+          format: date
+        timezone:
+          type: string
+        confirmed:
+          type: boolean
+        effective:
+          type: array
+          items:
+            $ref: '#/components/schemas/Window'
+      required:
+      - confirmed
+      - date
+      - effective
+      - free
+      - timezone
+    BlockOutput:
+      type: object
+      properties:
+        start:
+          type: string
+        end:
+          type: string
+        id:
+          type: string
+          format: uuid
+        task_id:
+          type: string
+          format: uuid
+          nullable: true
+        title:
+          type: string
+        load:
+          type: string
+          nullable: true
+        kind:
+          $ref: '#/components/schemas/BlockOutputKindEnum'
+        planned_minutes:
+          type: integer
+        locked:
+          type: boolean
+        fixed:
+          type: boolean
+      required:
+      - end
+      - fixed
+      - id
+      - kind
+      - load
+      - locked
+      - planned_minutes
+      - start
+      - task_id
+      - title
+    BlockOutputKindEnum:
+      enum:
+      - study
+      - rest
+      type: string
+      description: |-
+        * `study` - study
+        * `rest` - rest
+    Briefing:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        timezone:
+          type: string
+        plan:
+          $ref: '#/components/schemas/PlanOutput'
+        tasks:
+          type: array
+          items:
+            $ref: '#/components/schemas/Task'
+        risks:
+          type: array
+          items:
+            $ref: '#/components/schemas/Risk'
+        availability_confirmed:
+          type: boolean
+        available_minutes:
+          type: integer
+          nullable: true
+        available_windows:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+        check_in:
+          allOf:
+          - $ref: '#/components/schemas/CheckIn'
+          nullable: true
+        suggested_budgets:
+          type: object
+          additionalProperties:
+            type: integer
+        history_hints:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+        reminders_enabled:
+          type: boolean
+      required:
+      - availability_confirmed
+      - available_minutes
+      - available_windows
+      - check_in
+      - date
+      - history_hints
+      - plan
+      - reminders_enabled
+      - risks
+      - suggested_budgets
+      - tasks
+      - timezone
+    CalendarDay:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/CalendarEntry'
+      required:
+      - date
+      - entries
+    CalendarEntry:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        kind:
+          $ref: '#/components/schemas/CalendarEntryKindEnum'
+        status:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/TaskStatusEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        start:
+          type: string
+          format: date-time
+          nullable: true
+        end:
+          type: string
+          format: date-time
+          nullable: true
+        deadline:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - deadline
+      - end
+      - id
+      - kind
+      - start
+      - status
+      - title
+    CalendarEntryKindEnum:
+      enum:
+      - block
+      - break
+      - task
+      - series
+      type: string
+      description: |-
+        * `block` - block
+        * `break` - break
+        * `task` - task
+        * `series` - series
+    CalendarOutput:
+      type: object
+      properties:
+        timezone:
+          type: string
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/CalendarDay'
+      required:
+      - days
+      - timezone
+    CancelInput:
+      type: object
+      properties:
+        session_revision:
+          type: integer
+          minimum: 1
+        occurred_at:
+          type: string
+          format: date-time
+          description: Optional offset timestamp within five minutes before server
+            time or 30 seconds ahead. Admission also requires chronological session
+            events.
+        reason:
+          type: string
+          maxLength: 1000
+      required:
+      - session_revision
+    CandidateOutput:
+      type: object
+      properties:
+        blocks:
+          type: array
+          items:
+            $ref: '#/components/schemas/BlockOutput'
+        study_minutes:
+          type: integer
+        high_focus_minutes:
+          type: integer
+        unallocated:
+          type: array
+          items:
+            $ref: '#/components/schemas/Deferred'
+        risks:
+          type: array
+          items:
+            $ref: '#/components/schemas/Risk'
+        diff:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+              format: uuid
+        strategy:
+          type: string
+        explanation:
+          type: string
+        id:
+          type: string
+          format: uuid
+        estimate_suggestion:
+          type: object
+          additionalProperties: {}
+        schedule:
+          type: boolean
+      required:
+      - blocks
+      - id
+    CheckIn:
+      type: object
+      properties:
+        day:
+          type: string
+          format: date
+          readOnly: true
+        energy:
+          $ref: '#/components/schemas/LowNormalHigh'
+        high_focus_minutes:
+          type: integer
+          maximum: 1440
+          minimum: 0
+        note:
+          type: string
+          maxLength: 1000
+      required:
+      - day
+      - energy
+      - high_focus_minutes
+    CognitiveLoad:
+      enum:
+      - low
+      - medium
+      - high
+      type: string
+      description: |-
+        * `low` - Low
+        * `medium` - Medium
+        * `high` - High
+    ConfirmInput:
+      type: object
+      properties:
+        candidate_id:
+          type: string
+          format: uuid
+        accept_changes:
+          type: boolean
+          default: false
+        late_task_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 100
+      required:
+      - candidate_id
+    ConversationOutput:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        entries:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+      required:
+      - entries
+      - id
+    CurrentSessionOutput:
+      type: object
+      properties:
+        session:
+          allOf:
+          - $ref: '#/components/schemas/SessionOutput'
+          nullable: true
+      required:
+      - session
+    DailyTaskSeriesInput:
+      type: object
+      properties:
+        start_date:
+          type: string
+          format: date
+        weekdays:
+          type: array
+          items:
+            type: integer
+            maximum: 7
+            minimum: 1
+        title:
+          type: string
+          maxLength: 200
+        description:
+          type: string
+          default: ''
+          maxLength: 4000
+        subject:
+          type: string
+          default: ''
+          maxLength: 120
+        activity_type:
+          type: string
+          default: other
+          maxLength: 60
+        priority:
+          allOf:
+          - $ref: '#/components/schemas/LowNormalHigh'
+          default: normal
+        load:
+          allOf:
+          - $ref: '#/components/schemas/CognitiveLoad'
+          default: medium
+        estimate_minutes:
+          type: integer
+          maximum: 14400
+          minimum: 1
+        allow_split:
+          type: boolean
+          default: true
+      required:
+      - estimate_minutes
+      - start_date
+      - title
+    Deferred:
+      type: object
+      properties:
+        task_id:
+          type: string
+          format: uuid
+        remaining_minutes:
+          type: integer
+          nullable: true
+        reason:
+          type: string
+      required:
+      - reason
+      - remaining_minutes
+      - task_id
+    DraftBlock:
+      type: object
+      properties:
+        start:
+          type: string
+        end:
+          type: string
+        id:
+          type: string
+          format: uuid
+        task_id:
+          type: string
+          format: uuid
+          nullable: true
+        locked:
+          type: boolean
+      required:
+      - end
+      - start
+    DraftInput:
+      type: object
+      properties:
+        base_revision:
+          type: integer
+          minimum: 0
+        blocks:
+          type: array
+          items:
+            $ref: '#/components/schemas/DraftBlock'
+        late_task_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 100
+        unlock_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 100
+      required:
+      - base_revision
+      - blocks
+    FinishInput:
+      type: object
+      properties:
+        outcome:
+          $ref: '#/components/schemas/OutcomeEnum'
+        remaining_minutes:
+          type: integer
+          maximum: 14400
+          minimum: 0
+          nullable: true
+        preserve_remaining:
+          type: boolean
+          description: When true, snapshot the task's current remaining minutes at
+            commit. Use for an open task and omit remaining_minutes.
+        session_revision:
+          type: integer
+          minimum: 1
+        occurred_at:
+          type: string
+          format: date-time
+          description: Optional offset timestamp within five minutes before server
+            time or 30 seconds ahead. Admission also requires chronological session
+            events.
+        reason:
+          type: string
+          maxLength: 1000
+        reported_load:
+          $ref: '#/components/schemas/CognitiveLoad'
+        energy:
+          $ref: '#/components/schemas/LowNormalHigh'
+      required:
+      - outcome
+      - session_revision
+    GenerateInput:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        base_revision:
+          type: integer
+          minimum: 0
+      required:
+      - base_revision
+      - date
+    GenerateOutput:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/GenerateOutputKindEnum'
+        message:
+          type: string
+        proposal:
+          allOf:
+          - $ref: '#/components/schemas/ProposalOutput'
+          nullable: true
+      required:
+      - kind
+      - message
+      - proposal
+    GenerateOutputKindEnum:
+      enum:
+      - proposal
+      - clarification
+      - infeasible
+      type: string
+      description: |-
+        * `proposal` - proposal
+        * `clarification` - clarification
+        * `infeasible` - infeasible
+    LockedRefresh:
+      type: object
+      properties:
+        refresh:
+          type: string
+        access:
+          type: string
+          readOnly: true
+      required:
+      - access
+      - refresh
+    LogoutInput:
+      type: object
+      properties:
+        refresh:
+          type: string
+          maxLength: 4096
+      required:
+      - refresh
+    LowNormalHigh:
+      enum:
+      - low
+      - normal
+      - high
+      type: string
+      description: |-
+        * `low` - Low
+        * `normal` - Normal
+        * `high` - High
+    MessageInput:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        base_revision:
+          type: integer
+          minimum: 0
+        message:
+          type: string
+          maxLength: 4000
+        conversation_id:
+          type: string
+          format: uuid
+      required:
+      - base_revision
+      - date
+      - message
+    MessageOutput:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/MessageOutputKindEnum'
+        message:
+          type: string
+        proposal:
+          allOf:
+          - $ref: '#/components/schemas/ProposalOutput'
+          nullable: true
+        conversation_id:
+          type: string
+          format: uuid
+      required:
+      - conversation_id
+      - kind
+      - message
+      - proposal
+    MessageOutputKindEnum:
+      enum:
+      - proposal
+      - clarification
+      - infeasible
+      - explanation
+      type: string
+      description: |-
+        * `proposal` - proposal
+        * `clarification` - clarification
+        * `infeasible` - infeasible
+        * `explanation` - explanation
+    NullEnum:
+      enum:
+      - null
+    OutcomeEnum:
+      enum:
+      - session_finished
+      - task_completed
+      - incomplete
+      type: string
+      description: |-
+        * `session_finished` - session_finished
+        * `task_completed` - task_completed
+        * `incomplete` - incomplete
+    PaginatedTaskList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Task'
+    PatchedAccount:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+        timezone:
+          type: string
+          maxLength: 64
+        rest_minutes:
+          type: integer
+          maximum: 120
+          minimum: 0
+        use_history:
+          type: boolean
+        provider_processing_acknowledged:
+          type: boolean
+        reminders_enabled:
+          type: boolean
+        reminder_minutes:
+          type: integer
+          maximum: 180
+          minimum: 5
+        morning_reminder_time:
+          type: string
+          format: time
+          nullable: true
+        planning_revision:
+          type: integer
+          readOnly: true
+    PatchedDraftInput:
+      type: object
+      properties:
+        base_revision:
+          type: integer
+          minimum: 0
+        blocks:
+          type: array
+          items:
+            $ref: '#/components/schemas/DraftBlock'
+        late_task_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 100
+        unlock_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 100
+    PatchedTask:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 4000
+        subject:
+          type: string
+          maxLength: 120
+        activity_type:
+          type: string
+          maxLength: 60
+        priority:
+          $ref: '#/components/schemas/LowNormalHigh'
+        load:
+          $ref: '#/components/schemas/CognitiveLoad'
+        status:
+          allOf:
+          - $ref: '#/components/schemas/TaskStatusEnum'
+          readOnly: true
+        original_estimate_minutes:
+          type: integer
+          readOnly: true
+        estimate_minutes:
+          type: integer
+          maximum: 14400
+          minimum: 1
+        remaining_minutes:
+          type: integer
+          maximum: 14400
+          minimum: 0
+          nullable: true
+        deadline:
+          type: string
+          nullable: true
+        deadline_missed:
+          type: boolean
+        allow_split:
+          type: boolean
+        completed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+    PauseOutput:
+      type: object
+      properties:
+        started_at:
+          type: string
+          format: date-time
+        ended_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - ended_at
+      - started_at
+    PlanOutput:
+      type: object
+      properties:
+        blocks:
+          type: array
+          items:
+            $ref: '#/components/schemas/BlockOutput'
+        study_minutes:
+          type: integer
+        high_focus_minutes:
+          type: integer
+        unallocated:
+          type: array
+          items:
+            $ref: '#/components/schemas/Deferred'
+        risks:
+          type: array
+          items:
+            $ref: '#/components/schemas/Risk'
+        diff:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+              format: uuid
+        strategy:
+          type: string
+        explanation:
+          type: string
+        replan_needed:
+          type: boolean
+        id:
+          type: string
+          format: uuid
+          nullable: true
+        date:
+          type: string
+          format: date
+        timezone:
+          type: string
+        base_revision:
+          type: integer
+        revision:
+          type: integer
+          nullable: true
+      required:
+      - base_revision
+      - blocks
+      - date
+      - id
+      - revision
+      - timezone
+    ProgressInput:
+      type: object
+      properties:
+        task_id:
+          type: string
+          format: uuid
+        plan_id:
+          type: string
+          format: uuid
+        block_id:
+          type: string
+          format: uuid
+        action:
+          $ref: '#/components/schemas/ActionEnum'
+        session_id:
+          type: string
+          format: uuid
+        session_revision:
+          type: integer
+          minimum: 1
+        reminder_revision:
+          type: integer
+          minimum: 0
+          description: Supply the reminder_revision value from GET /reminders/{date}
+            when responding to a notification.
+        remaining_minutes:
+          type: integer
+          maximum: 14400
+          minimum: 0
+          nullable: true
+        reason:
+          type: string
+          maxLength: 1000
+        check_in:
+          $ref: '#/components/schemas/CheckIn'
+      required:
+      - action
+    ProgressOutput:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        action:
+          $ref: '#/components/schemas/ActionEnum'
+        task_id:
+          type: string
+          format: uuid
+          nullable: true
+        plan_id:
+          type: string
+          format: uuid
+          nullable: true
+        block_id:
+          type: string
+          format: uuid
+          nullable: true
+        recorded_at:
+          type: string
+          format: date-time
+        base_revision:
+          type: integer
+        remaining_minutes:
+          type: integer
+          nullable: true
+        reason:
+          type: string
+        hints:
+          type: array
+          items:
+            type: string
+        session:
+          allOf:
+          - $ref: '#/components/schemas/SessionOutput'
+          nullable: true
+      required:
+      - action
+      - base_revision
+      - block_id
+      - hints
+      - id
+      - plan_id
+      - reason
+      - recorded_at
+      - remaining_minutes
+      - session
+      - task_id
+    ProposalOutput:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        date:
+          type: string
+          format: date
+        timezone:
+          type: string
+        base_revision:
+          type: integer
+        status:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+        candidates:
+          type: array
+          items:
+            $ref: '#/components/schemas/CandidateOutput'
+        proposed_changes:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProposedChangeOutput'
+      required:
+      - base_revision
+      - candidates
+      - date
+      - expires_at
+      - id
+      - proposed_changes
+      - status
+      - timezone
+    ProposedChangeOutput:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/ProposedChangeOutputKindEnum'
+        id:
+          type: string
+          format: uuid
+          nullable: true
+        payload:
+          type: object
+          additionalProperties: {}
+          description: Action fields. A daily series takes title, start_date, optional
+            ISO weekdays (1-7; omitted means daily), estimate_minutes or duration_minutes,
+            and optional local time (HH:MM). delete_all_tasks removes all tasks owned
+            by the account; tasks with plan or execution history are archived to preserve
+            that history.
+      required:
+      - id
+      - kind
+      - payload
+    ProposedChangeOutputKindEnum:
+      enum:
+      - create_task
+      - create_daily_series
+      - update_task
+      - archive_task
+      - delete_task
+      - delete_all_tasks
+      - check_in
+      - availability
+      type: string
+      description: |-
+        * `create_task` - create_task
+        * `create_daily_series` - create_daily_series
+        * `update_task` - update_task
+        * `archive_task` - archive_task
+        * `delete_task` - delete_task
+        * `delete_all_tasks` - delete_all_tasks
+        * `check_in` - check_in
+        * `availability` - availability
+    Register:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          writeOnly: true
+          maxLength: 128
+        timezone:
+          type: string
+          maxLength: 64
+      required:
+      - email
+      - id
+      - password
+    ReminderItem:
+      type: object
+      properties:
+        task_id:
+          type: string
+          format: uuid
+        plan_id:
+          type: string
+          format: uuid
+          nullable: true
+        block_id:
+          type: string
+          format: uuid
+          nullable: true
+        session_id:
+          type: string
+          format: uuid
+          nullable: true
+        session_revision:
+          type: integer
+          nullable: true
+        outcome:
+          type: string
+          description: Elapsed blocks without an explicit outcome have awaiting_feedback
+            status.
+        eligible:
+          type: boolean
+        cadence_anchor:
+          type: string
+          format: date-time
+          nullable: true
+        target_end:
+          type: string
+          format: date-time
+          nullable: true
+        planned_start:
+          type: string
+          format: date-time
+          nullable: true
+        planned_end:
+          type: string
+          format: date-time
+          nullable: true
+        started_at:
+          type: string
+          format: date-time
+          nullable: true
+        ended_at:
+          type: string
+          format: date-time
+          nullable: true
+        task_deadline:
+          type: string
+          format: date-time
+          nullable: true
+        deadline_overdue:
+          type: boolean
+        reported_missed:
+          type: boolean
+        planned_after_deadline:
+          type: boolean
+      required:
+      - block_id
+      - cadence_anchor
+      - deadline_overdue
+      - eligible
+      - ended_at
+      - outcome
+      - plan_id
+      - planned_after_deadline
+      - planned_end
+      - planned_start
+      - reported_missed
+      - session_id
+      - session_revision
+      - started_at
+      - target_end
+      - task_deadline
+      - task_id
+    ReminderOutput:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        timezone:
+          type: string
+        server_time:
+          type: string
+          format: date-time
+        plan_id:
+          type: string
+          format: uuid
+          nullable: true
+        plan_revision:
+          type: integer
+          nullable: true
+        reminder_revision:
+          type: integer
+        enabled:
+          type: boolean
+        cadence_minutes:
+          type: integer
+        morning_time:
+          type: string
+          format: time
+          nullable: true
+        rest_windows:
+          type: array
+          items:
+            $ref: '#/components/schemas/RestWindow'
+          description: Avoid scheduling local notifications inside these known breaks.
+        blocks:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReminderItem'
+        extra_session:
+          allOf:
+          - $ref: '#/components/schemas/ReminderItem'
+          nullable: true
+      required:
+      - blocks
+      - cadence_minutes
+      - date
+      - enabled
+      - extra_session
+      - morning_time
+      - plan_id
+      - plan_revision
+      - reminder_revision
+      - rest_windows
+      - server_time
+      - timezone
+    RestWindow:
+      type: object
+      properties:
+        start:
+          type: string
+          format: date-time
+        end:
+          type: string
+          format: date-time
+      required:
+      - end
+      - start
+    Risk:
+      type: object
+      properties:
+        task_id:
+          type: string
+          format: uuid
+        deadline:
+          type: string
+          format: date-time
+        status:
+          $ref: '#/components/schemas/RiskStatusEnum'
+        reported_missed:
+          type: boolean
+        shortfall_minutes:
+          type: integer
+          nullable: true
+        affected_task_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+      required:
+      - affected_task_ids
+      - deadline
+      - reported_missed
+      - shortfall_minutes
+      - status
+      - task_id
+    RiskStatusEnum:
+      enum:
+      - overdue
+      - at_risk
+      - insufficient_information
+      - no_known_time_conflict
+      type: string
+      description: |-
+        * `overdue` - overdue
+        * `at_risk` - at_risk
+        * `insufficient_information` - insufficient_information
+        * `no_known_time_conflict` - no_known_time_conflict
+    SelfReportInput:
+      type: object
+      properties:
+        outcome:
+          $ref: '#/components/schemas/OutcomeEnum'
+        remaining_minutes:
+          type: integer
+          maximum: 14400
+          minimum: 0
+          nullable: true
+        preserve_remaining:
+          type: boolean
+          description: When true, snapshot the task's current remaining minutes at
+            commit. Use for an open task and omit remaining_minutes.
+        task_id:
+          type: string
+          format: uuid
+        plan_id:
+          type: string
+          format: uuid
+        block_id:
+          type: string
+          format: uuid
+        reported_load:
+          $ref: '#/components/schemas/CognitiveLoad'
+        energy:
+          $ref: '#/components/schemas/LowNormalHigh'
+        reason:
+          type: string
+          maxLength: 1000
+        active_minutes:
+          type: integer
+          maximum: 1440
+          minimum: 1
+        work_date:
+          type: string
+          format: date
+          description: Local date when the work occurred. Defaults to the block date
+            or today.
+      required:
+      - active_minutes
+      - outcome
+    SessionOutput:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        task_id:
+          type: string
+          format: uuid
+        plan_id:
+          type: string
+          format: uuid
+          nullable: true
+        block_id:
+          type: string
+          format: uuid
+          nullable: true
+        status:
+          $ref: '#/components/schemas/SessionOutputStatusEnum'
+        source:
+          $ref: '#/components/schemas/SourceEnum'
+        session_revision:
+          type: integer
+        base_revision:
+          type: integer
+        server_time:
+          type: string
+          format: date-time
+        started_at:
+          type: string
+          format: date-time
+          nullable: true
+        ended_at:
+          type: string
+          format: date-time
+          nullable: true
+        work_date:
+          type: string
+          format: date
+        timezone:
+          type: string
+        active_minutes:
+          type: integer
+          description: Active elapsed time floored to whole minutes, or user-reported
+            minutes for a self report. Includes accrued time for an open session.
+        completed_task:
+          type: boolean
+        remaining_minutes:
+          type: integer
+          nullable: true
+        original_estimate_minutes:
+          type: integer
+        estimate_minutes:
+          type: integer
+        planned_start:
+          type: string
+          format: date-time
+          nullable: true
+        planned_end:
+          type: string
+          format: date-time
+          nullable: true
+        planned_minutes:
+          type: integer
+          nullable: true
+        started_late:
+          type: boolean
+          nullable: true
+        ended_late:
+          type: boolean
+          nullable: true
+        ended_early:
+          type: boolean
+          nullable: true
+        activity_type:
+          type: string
+        subject:
+          type: string
+        load:
+          $ref: '#/components/schemas/CognitiveLoad'
+        reported_load:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/CognitiveLoad'
+          - $ref: '#/components/schemas/NullEnum'
+        energy:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/LowNormalHigh'
+          - $ref: '#/components/schemas/NullEnum'
+        reason:
+          type: string
+        pauses:
+          type: array
+          items:
+            $ref: '#/components/schemas/PauseOutput'
+      required:
+      - active_minutes
+      - activity_type
+      - base_revision
+      - block_id
+      - completed_task
+      - ended_at
+      - ended_early
+      - ended_late
+      - energy
+      - estimate_minutes
+      - id
+      - load
+      - original_estimate_minutes
+      - pauses
+      - plan_id
+      - planned_end
+      - planned_minutes
+      - planned_start
+      - reason
+      - remaining_minutes
+      - reported_load
+      - server_time
+      - session_revision
+      - source
+      - started_at
+      - started_late
+      - status
+      - subject
+      - task_id
+      - timezone
+      - work_date
+    SessionOutputStatusEnum:
+      enum:
+      - active
+      - paused
+      - finished
+      - incomplete
+      - cancelled
+      type: string
+      description: |-
+        * `active` - active
+        * `paused` - paused
+        * `finished` - finished
+        * `incomplete` - incomplete
+        * `cancelled` - cancelled
+    SourceEnum:
+      enum:
+      - measured
+      - self_reported
+      type: string
+      description: |-
+        * `measured` - measured
+        * `self_reported` - self_reported
+    StartInput:
+      type: object
+      properties:
+        task_id:
+          type: string
+          format: uuid
+        plan_id:
+          type: string
+          format: uuid
+        block_id:
+          type: string
+          format: uuid
+        reported_load:
+          $ref: '#/components/schemas/CognitiveLoad'
+        energy:
+          $ref: '#/components/schemas/LowNormalHigh'
+        reason:
+          type: string
+          maxLength: 1000
+        occurred_at:
+          type: string
+          format: date-time
+          description: Optional offset timestamp. Accepts up to five minutes before
+            server time or 30 seconds ahead. Small future skew is clamped to server
+            time.
+    Task:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 4000
+        subject:
+          type: string
+          maxLength: 120
+        activity_type:
+          type: string
+          maxLength: 60
+        priority:
+          $ref: '#/components/schemas/LowNormalHigh'
+        load:
+          $ref: '#/components/schemas/CognitiveLoad'
+        status:
+          allOf:
+          - $ref: '#/components/schemas/TaskStatusEnum'
+          readOnly: true
+        original_estimate_minutes:
+          type: integer
+          readOnly: true
+        estimate_minutes:
+          type: integer
+          maximum: 14400
+          minimum: 1
+        remaining_minutes:
+          type: integer
+          maximum: 14400
+          minimum: 0
+          nullable: true
+        deadline:
+          type: string
+          nullable: true
+        deadline_missed:
+          type: boolean
+        allow_split:
+          type: boolean
+        completed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - completed_at
+      - created_at
+      - estimate_minutes
+      - id
+      - original_estimate_minutes
+      - status
+      - title
+      - updated_at
+    TaskStatusEnum:
+      enum:
+      - pending
+      - in_progress
+      - completed
+      - archived
+      type: string
+      description: |-
+        * `pending` - Pending
+        * `in_progress` - In Progress
+        * `completed` - Completed
+        * `archived` - Archived
+    TokenObtainPair:
+      type: object
+      properties:
+        email:
+          type: string
+          writeOnly: true
+        password:
+          type: string
+          writeOnly: true
+        access:
+          type: string
+          readOnly: true
+        refresh:
+          type: string
+          readOnly: true
+      required:
+      - access
+      - email
+      - password
+      - refresh
+    Transcript:
+      type: object
+      properties:
+        transcript:
+          type: string
+      required:
+      - transcript
+    TransitionInput:
+      type: object
+      properties:
+        session_revision:
+          type: integer
+          minimum: 1
+        occurred_at:
+          type: string
+          format: date-time
+          description: Optional offset timestamp within five minutes before server
+            time or 30 seconds ahead. Admission also requires chronological session
+            events.
+      required:
+      - session_revision
+    Upload:
+      type: object
+      properties:
+        audio:
+          type: string
+          format: uri
+      required:
+      - audio
+    Window:
+      type: object
+      properties:
+        start:
+          type: string
+        end:
+          type: string
+      required:
+      - end
+      - start
+  securitySchemes:
+    jwtAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

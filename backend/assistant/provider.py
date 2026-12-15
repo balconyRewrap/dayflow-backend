@@ -3,6 +3,8 @@ import os
 from openai import APIConnectionError, APIStatusError, OpenAI
 from rest_framework.exceptions import APIException, PermissionDenied
 
+LLM_TIMEOUT_SECONDS = 60
+
 
 class ProviderUnavailable(APIException):
     status_code = 503

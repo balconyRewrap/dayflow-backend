@@ -37,25 +37,37 @@ def evaluate_risks(
     last_day = local_today + timedelta(days=7)
     tasks = list(
         StudyTask.objects.filter(
-            owner=account, status__in=ELIGIBLE, deadline__isnull=False
+            owner=account,
+            status__in=ELIGIBLE,
+            deadline__isnull=False,
+            series_day__isnull=True,
         ).order_by("deadline", "id")
     )
-    dates = {
-        row.day: effective_windows(row)
+    saved = {
+        row.day: row
         for row in Availability.objects.filter(
             owner=account, day__range=(local_today, last_day)
         )
     }
+    dates = {
+        day: effective_windows(saved.get(day), day, account.timezone)
+        for offset in range(8)
+        for day in [local_today + timedelta(days=offset)]
+    }
     if preview_tasks is not None:
         tasks = sorted(
-            (row for row in preview_tasks if row.deadline is not None),
+            (
+                row
+                for row in preview_tasks
+                if row.deadline is not None and row.series_day is None
+            ),
             key=lambda row: (row.deadline, str(row.pk)),
         )
     if preview_windows is not None:
         dates[preview_day] = preview_windows
     existing = PlanBlock.objects.filter(
         plan__owner=account, plan__active=True, end__gt=now
-    )
+    ).exclude(task__status=StudyTask.Status.ARCHIVED)
     if preview_day is not None:
         existing = existing.exclude(plan__day=preview_day)
     scheduled = [

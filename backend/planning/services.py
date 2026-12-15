@@ -23,7 +23,7 @@ def describe_candidate(state, candidate):
         preview_day=state.day,
         preview_blocks=preview["blocks"],
         preview_tasks=state.tasks.values(),
-        preview_windows=state.free if state.availability is not None else None,
+        preview_windows=state.free,
     )
     latest = {block["id"]: block for block in preview["blocks"]}
     previous = {key: block.payload() for key, block in state.previous.items()}
@@ -62,7 +62,10 @@ def current_plan(state):
         upcoming = [
             row
             for row in state.previous.values()
-            if row.end > state.now and row.task_id
+            if row.end > state.now
+            and row.task_id
+            and row.task_id not in state.completed_task_ids
+            and row.allocation_id not in state.execution.finished_allocation_ids
         ]
         data["replan_needed"] = any(
             row.task_id not in state.tasks

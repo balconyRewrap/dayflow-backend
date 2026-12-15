@@ -33,6 +33,7 @@ class StudyTask(models.Model):
     original_estimate_minutes = models.PositiveIntegerField()
     estimate_minutes = models.PositiveIntegerField()
     remaining_minutes = models.PositiveIntegerField(null=True)
+    series_day = models.DateField(null=True, blank=True)
     deadline = models.DateTimeField(null=True, blank=True)
     deadline_missed = models.BooleanField(default=False)
     allow_split = models.BooleanField(default=True)
