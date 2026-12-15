@@ -212,10 +212,10 @@ def test_concurrent_confirmation_creates_one_revision(api, account, planning_day
     assert PlanRevision.objects.filter(active=True).count() == 1
 
 
-def test_unknown_capacity_and_overdue_are_independent(api, planning_day, monkeypatch):
+def test_default_capacity_and_overdue_are_independent(api, planning_day, monkeypatch):
     item = task(api, deadline="2026-05-11T10:00:00Z")
     result = api.get("/api/v1/deadline-risks").json()[0]
-    assert result["status"] == "insufficient_information"
+    assert result["status"] == "no_known_time_conflict"
     monkeypatch.setattr(
         "django.utils.timezone.now", lambda: datetime(2026, 5, 11, 11, tzinfo=UTC)
     )
@@ -310,3 +310,37 @@ def test_lowering_budget_flags_current_plan_for_review(api, planning_day):
     )
     assert revised.status_code == 200
     assert api.get(PLAN).json()["replan_needed"] is True
+    assert api.post(f"/api/v1/tasks/{item}/complete").status_code == 200
+    current = api.get(PLAN).json()
+    assert current["replan_needed"] is False
+    assert current["blocks"][0]["task_id"] == item
+    assert api.get(f"/api/v1/briefing/{DAY}").json()["plan"]["replan_needed"] is False
+
+
+def test_default_availability_busy_only_and_night_limit(api, monkeypatch):
+    monkeypatch.setattr(
+        "django.utils.timezone.now",
+        lambda: datetime.fromisoformat(f"{DAY}T02:00:00+00:00"),
+    )
+    url = f"/api/v1/availability/{DAY}"
+    default = api.get(url).json()
+    assert default["effective"] == [
+        {"start": f"{DAY}T05:00:00+00:00", "end": f"{DAY}T23:00:00+00:00"}
+    ]
+    item = task(api)
+    assert draft(api, [block("05:00", "06:00", task_id=item)]).status_code == 201
+    for start, end in [("04:30", "05:30"), ("22:30", "23:30")]:
+        result = draft(api, [block(start, end, task_id=item)], key=start)
+        assert result.status_code == 400
+        assert "05:00" in str(result.json())
+    saved = api.put(url, {"busy": [block("10:00", "11:00")]}, format="json")
+    assert saved.status_code == 200
+    assert len(saved.json()["effective"]) == 2
+    assert (
+        draft(api, [block("10:00", "11:00", task_id=item)], key="busy").status_code
+        == 400
+    )
+    assert (
+        draft(api, [block("11:00", "12:00", task_id=item)], key="free").status_code
+        == 201
+    )

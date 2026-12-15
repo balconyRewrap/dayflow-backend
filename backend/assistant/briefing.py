@@ -50,9 +50,7 @@ class BriefingView(APIView):
                 "tasks": TaskSerializer(tasks[:30], many=True).data,
                 "risks": evaluate_risks(account, state.now),
                 "availability_confirmed": state.availability is not None,
-                "available_minutes": available_minutes(state)
-                if state.availability is not None
-                else None,
+                "available_minutes": available_minutes(state),
                 "available_windows": encode_windows(state.free),
                 "check_in": CheckInSerializer(state.check_in).data
                 if state.check_in

@@ -79,9 +79,21 @@ def decode_windows(windows):
     ]
 
 
-def effective_windows(availability):
-    if availability is None:
-        return []
-    return subtract(
-        decode_windows(availability.free), decode_windows(availability.busy)
+def planning_window(day, timezone):
+    zone = ZoneInfo(timezone)
+    return tuple(
+        datetime.combine(day, time(hour), tzinfo=zone).astimezone(UTC)
+        for hour in (5, 23)
     )
+
+
+def effective_windows(availability, day, timezone):
+    lower, upper = planning_window(day, timezone)
+    if availability is None:
+        return [(lower, upper)]
+    clipped = [
+        (max(start, lower), min(end, upper))
+        for start, end in decode_windows(availability.free)
+        if max(start, lower) < min(end, upper)
+    ]
+    return subtract(clipped, decode_windows(availability.busy))

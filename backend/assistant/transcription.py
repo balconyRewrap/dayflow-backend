@@ -1,5 +1,6 @@
 import hashlib
 import json
+import logging
 import math
 import subprocess
 import tempfile
@@ -23,14 +24,15 @@ from rest_framework.views import APIView
 
 from . import provider
 
-MAX_BYTES = 5 * 1024 * 1024
-MAX_SECONDS = 60
+MAX_BYTES = 25 * 1024 * 1024
+MAX_SECONDS = 300
+logger = logging.getLogger(__name__)
 
 
 class AudioTooLarge(APIException):
     status_code = 413
     default_code = "upload_too_large"
-    default_detail = "Upload at most 5 MiB of audio."
+    default_detail = "Upload at most 25 MiB of audio."
 
 
 def validated_media(upload):
@@ -62,7 +64,7 @@ def validated_media(upload):
         raise UnsupportedMediaType(media_type or "unknown", "Use M4A/AAC or WAV audio.")
     if not math.isfinite(duration) or not 0 < duration <= MAX_SECONDS:
         raise ValidationError(
-            {"audio": "Audio duration must be between zero and 60 seconds."}
+            {"audio": "Audio duration must be between zero and 300 seconds."}
         )
     return filename, content, media_type
 
@@ -89,7 +91,7 @@ def probe_aac(content):
                 ],
                 capture_output=True,
                 check=True,
-                timeout=4,
+                timeout=20,
             )
             result = json.loads(report.stdout)
             if result["streams"] != [{"codec_name": "aac", "codec_type": "audio"}]:
@@ -99,7 +101,20 @@ def probe_aac(content):
             raise provider.ProviderUnavailable(
                 "M4A validation is unavailable. Use WAV or typed input."
             ) from error
+        except subprocess.TimeoutExpired as error:
+            logger.warning(
+                "assistant_audio_probe_timeout timeout_seconds=%s", error.timeout
+            )
+            raise provider.ProviderUnavailable(
+                "Audio validation timed out. Retry the recording or use typed input."
+            ) from error
         except (subprocess.SubprocessError, ValueError, KeyError) as error:
+            stderr = getattr(error, "stderr", None) or b""
+            logger.warning(
+                "assistant_audio_probe_rejected error=%r stderr=%r",
+                error,
+                stderr[:1000],
+            )
             raise ValidationError({"audio": "The M4A file is invalid."}) from error
 
 
@@ -115,6 +130,18 @@ class TranscribeView(APIView):
     parser_classes = [MultiPartParser]
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "provider"
+
+    def handle_exception(self, exc):
+        response = super().handle_exception(exc)
+        if response.status_code == 400:
+            logger.warning(
+                "assistant_transcribe_rejected request_id=%s content_type=%s length=%s detail=%s",
+                self.request.request_id,
+                self.request.content_type,
+                self.request.META.get("CONTENT_LENGTH"),
+                getattr(exc, "detail", None),
+            )
+        return response
 
     @extend_schema(request=Upload, responses=Transcript)
     def post(self, request):

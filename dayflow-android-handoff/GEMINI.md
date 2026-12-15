@@ -1,0 +1,3 @@
+# DayFlow instructions
+
+@./AGENTS.md

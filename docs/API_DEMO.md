@@ -52,7 +52,7 @@ Live provider checks are separate from the deterministic/manual walkthrough. The
 
 For LLM generation, prepare the fictional account with tasks, availability and check-in, explicitly acknowledge external processing, then submit the current `planning_revision` to `POST /api/v1/plans/generate`. Review the returned candidate and verified deferrals, then confirm only through `POST /api/v1/proposals/{id}/confirm`. Repeat with low energy and constrained capacity, and test `/api/v1/plans/replan` after execution feedback. An HTTP success alone does not establish schedule quality: inspect constraints, unchanged deadlines, preserved executed work, and honest infeasibility/deferral behavior.
 
-For STT, use a real, prerecorded fictional voice request (WAV or M4A/AAC, at most 5 MiB and 60 seconds) with `POST /api/v1/assistant/transcribe` as multipart field `audio`. Check the returned transcript against the audio, edit/type the request as needed, and submit it via the assistant message API. Do not describe a text fixture as live STT evidence. Audio/transcript paths are intentionally not embedded in this demo script.
+For STT, use a real, prerecorded fictional voice request (WAV or M4A/AAC, at most 25 MiB and 300 seconds) with `POST /api/v1/assistant/transcribe` as multipart field `audio`. Check the returned transcript against the audio, edit/type the request as needed, and submit it via the assistant message API. Do not describe a text fixture as live STT evidence. Audio/transcript paths are intentionally not embedded in this demo script.
 
 ## OpenAPI artifact and validation
 

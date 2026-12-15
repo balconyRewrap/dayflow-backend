@@ -13,7 +13,13 @@ from study.api import (
     TaskSerializer,
 )
 from study.models import Availability, DailyCheckIn, StudyTask
-from study.time_windows import effective_windows, encode_windows, merge, parse_window
+from study.time_windows import (
+    effective_windows,
+    encode_windows,
+    merge,
+    parse_window,
+    planning_window,
+)
 
 
 def apply_changes(state, changes, *, persist=False):
@@ -23,6 +29,8 @@ def apply_changes(state, changes, *, persist=False):
             _task_change(state, kind, change["id"], payload, persist)
         elif kind in {"archive_task", "delete_task"}:
             _remove_task(state, kind, change["id"], persist)
+        elif kind == "delete_all_tasks":
+            _delete_all_tasks(state, persist)
         elif kind == "create_daily_series":
             _create_series(state, change["id"], payload, persist)
         elif kind == "check_in":
@@ -51,6 +59,16 @@ def apply_changes(state, changes, *, persist=False):
             except ValueError as error:
                 raise ValidationError({"availability": str(error)}) from error
             values = {"owner": state.account, "day": state.day}
+            if "free" not in payload:
+                windows["free"] = (
+                    state.availability.free
+                    if state.availability
+                    else encode_windows(
+                        [planning_window(state.day, state.account.timezone)]
+                    )
+                )
+            if "busy" not in payload and state.availability:
+                windows["busy"] = state.availability.busy
             windows["timezone"] = state.account.timezone
             if persist:
                 state.availability, _ = Availability.objects.update_or_create(
@@ -58,7 +76,9 @@ def apply_changes(state, changes, *, persist=False):
                 )
             else:
                 state.availability = Availability(**values, **windows)
-            state.free = effective_windows(state.availability)
+            state.free = effective_windows(
+                state.availability, state.day, state.account.timezone
+            )
         else:
             raise ValidationError({"changes": "Unsupported assistant action."})
 
@@ -126,6 +146,35 @@ def _remove_task(state, kind, task_id, persist):
             item.status = StudyTask.Status.ARCHIVED
             item.save(update_fields=["status", "updated_at"])
     state.tasks.pop(str(task_id), None)
+    _hide_removed_blocks(state, {str(task_id)})
+
+
+def _delete_all_tasks(state, persist):
+    """Delete unreferenced tasks and archive tasks whose history must be retained."""
+    items = list(StudyTask.objects.filter(owner=state.account))
+    for item in items:
+        has_history = (
+            item.planblock_set.exists()
+            or item.studysession_set.exists()
+            or item.progresscheckin_set.exists()
+        )
+        if persist:
+            if has_history:
+                item.status = StudyTask.Status.ARCHIVED
+                item.save(update_fields=["status", "updated_at"])
+            else:
+                item.delete()
+    state.tasks.clear()
+    _hide_removed_blocks(state, {str(item.pk) for item in items})
+
+
+def _hide_removed_blocks(state, task_ids):
+    for allocation_id, block in tuple(state.previous.items()):
+        if (
+            block.task_id in task_ids
+            and allocation_id not in state.execution.recorded_allocation_ids
+        ):
+            del state.previous[allocation_id]
 
 
 def _create_series(state, task_id, payload, persist):
@@ -157,8 +206,14 @@ def _create_series(state, task_id, payload, persist):
                 continue
             begin = datetime.combine(day, slot or time.max, tzinfo=zone)
             deadline = begin + timedelta(minutes=estimate) if slot else begin
-            if deadline.date() != day:
+            if deadline.date() != day or (
+                slot is not None
+                and not (time(5) <= slot < time(23) and deadline.time() <= time(23))
+            ):
                 raise ValueError
+            if slot is not None and begin < state.now:
+                # A timed occurrence that cannot be planned must not become overdue work.
+                continue
             item = StudyTask(
                 id=UUID(task_id)
                 if day == state.day
@@ -180,7 +235,7 @@ def _create_series(state, task_id, payload, persist):
     except (ValueError, OverflowError) as error:
         raise ValidationError(
             {
-                "changes": "Use a future or current date and a local interval within one day."
+                "changes": "Use a future or current date and a local interval between 05:00 and 23:00."
             }
         ) from error
     if persist:

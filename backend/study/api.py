@@ -260,7 +260,7 @@ class WindowSerializer(serializers.Serializer):
 
 
 class AvailabilityInput(serializers.Serializer):
-    free = WindowSerializer(many=True, max_length=50)
+    free = WindowSerializer(many=True, max_length=50, required=False)
     busy = WindowSerializer(many=True, max_length=50, required=False, default=list)
 
 
@@ -278,9 +278,11 @@ class AvailabilityView(APIView):
             "date": day.isoformat(),
             "timezone": row.timezone if row else account.timezone,
             "confirmed": row is not None,
-            "free": row.free if row else [],
+            "free": row.free
+            if row
+            else encode_windows(effective_windows(None, day, account.timezone)),
             "busy": row.busy if row else [],
-            "effective": encode_windows(effective_windows(row)),
+            "effective": encode_windows(effective_windows(row, day, account.timezone)),
         }
 
     @extend_schema(responses=AvailabilityOutput)
@@ -304,6 +306,9 @@ class AvailabilityView(APIView):
                 )
             except ValueError as error:
                 raise ValidationError({kind: str(error)}) from error
+        windows.setdefault(
+            "free", encode_windows(effective_windows(None, day, account.timezone))
+        )
         row, _ = Availability.objects.update_or_create(
             owner=account, day=day, defaults={"timezone": account.timezone, **windows}
         )

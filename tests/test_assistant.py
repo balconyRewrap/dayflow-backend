@@ -1,9 +1,10 @@
 import io
 import json
+import subprocess
 import wave
 from datetime import timedelta
 
-from assistant import dialogue, provider, scheduling
+from assistant import dialogue, provider, scheduling, transcription
 from assistant.models import Conversation
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
@@ -81,6 +82,7 @@ def test_agent_schedule_repairs_foreign_reference_and_requires_confirmation(
 
 def test_openai_responses_adapter_sends_strict_schema_and_disables_storage(monkeypatch):
     proposed = output("task-1")
+    timeouts = []
 
     def handle(request):
         body = json.loads(request.content)
@@ -113,14 +115,51 @@ def test_openai_responses_adapter_sends_strict_schema_and_disables_storage(monke
             },
         )
 
-    monkeypatch.setattr(
-        provider,
-        "get_client",
-        lambda *_: OpenAI(
+    def get_client(feature, timeout):
+        assert feature == "LLM"
+        timeouts.append(timeout)
+        return OpenAI(
             api_key="fixture-only", http_client=Client(transport=MockTransport(handle))
-        ),
-    )
+        )
+
+    monkeypatch.setattr(provider, "get_client", get_client)
     assert scheduling.request_schedule({"schema_version": 1}) == proposed
+    assert timeouts == [60]
+
+
+def test_assistant_reply_uses_one_minute_provider_timeout(monkeypatch):
+    from types import SimpleNamespace
+
+    proposed = dialogue.AssistantOutput(
+        kind="clarification", candidates=[], changes=[], message="Уточните время."
+    )
+    timeouts = []
+
+    class Responses:
+        @staticmethod
+        def parse(**kwargs):
+            assert kwargs["store"] is False
+            return SimpleNamespace(
+                output_parsed=proposed, output_text=proposed.model_dump_json()
+            )
+
+    class Client:
+        responses = Responses()
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+    def get_client(feature, timeout):
+        assert feature == "LLM"
+        timeouts.append(timeout)
+        return Client()
+
+    monkeypatch.setattr(provider, "get_client", get_client)
+    assert dialogue.request_reply({"schema_version": 1}, repair=False) == proposed
+    assert timeouts == [60]
 
 
 def test_agent_schedule_exhaustion_and_stale_call_do_not_mutate(
@@ -158,14 +197,14 @@ def test_transcription_consent_validation_and_provider_failure(api, monkeypatch)
     assert api.post(url, {"audio": wav_upload()}, format="multipart").status_code == 403
     enable(api)
     assert (
-        api.post(url, {"audio": wav_upload(61)}, format="multipart").status_code == 400
+        api.post(url, {"audio": wav_upload(301)}, format="multipart").status_code == 400
     )
     bad = SimpleUploadedFile("voice.wav", b"RIFFbroken", content_type="audio/wav")
     assert api.post(url, {"audio": bad}, format="multipart").status_code == 400
     monkeypatch.setattr(
         provider, "transcribe_file", lambda name, content, mime: "Read twenty pages."
     )
-    assert api.post(url, {"audio": wav_upload()}, format="multipart").json() == {
+    assert api.post(url, {"audio": wav_upload(90)}, format="multipart").json() == {
         "transcript": "Read twenty pages."
     }
 
@@ -176,10 +215,27 @@ def test_transcription_consent_validation_and_provider_failure(api, monkeypatch)
     assert api.post(url, {"audio": wav_upload()}, format="multipart").status_code == 503
 
 
+def test_transcription_probe_timeout_is_retryable(api, monkeypatch):
+    enable(api)
+
+    def timed_out(command, **kwargs):
+        raise subprocess.TimeoutExpired(command, kwargs["timeout"])
+
+    monkeypatch.setattr(transcription.subprocess, "run", timed_out)
+    audio = SimpleUploadedFile(
+        "voice.m4a", b"\x00\x00\x00\x18ftyp", content_type="audio/mp4"
+    )
+    response = api.post(
+        "/api/v1/assistant/transcribe", {"audio": audio}, format="multipart"
+    )
+    assert response.status_code == 503
+    assert response.json()["retryable"] is True
+
+
 def test_briefing_learning_counts_tasks_and_honors_clear(api, account, planning_day):
     today = f"/api/v1/briefing/{DAY}"
     assert api.get(today).json()["available_minutes"] == 180
-    assert api.get("/api/v1/briefing/2026-05-11").json()["available_minutes"] is None
+    assert api.get("/api/v1/briefing/2026-05-11").json()["available_minutes"] == 18 * 60
     for index in range(3):
         item = StudyTask.objects.create(
             owner=account,

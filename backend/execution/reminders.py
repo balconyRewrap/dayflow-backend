@@ -33,7 +33,11 @@ def anchors(session, feedback, now):
 
 def reminder_item(block, session, feedback, account, now, recorded_outcome=None):
     task = block.task if block else session.task
-    state = block_outcome(block, session, recorded_outcome, now)
+    state = (
+        "completed"
+        if task.status == StudyTask.Status.COMPLETED
+        else block_outcome(block, session, recorded_outcome, now)
+    )
     eligible = (
         account.reminders_enabled
         and task.status
@@ -148,6 +152,8 @@ def reminder_payload(account, day, now):
                 outcomes.get(block.allocation_id),
             )
             for block in study
+            if block.task.status != StudyTask.Status.ARCHIVED
+            or block.allocation_id in session_by_allocation
         ],
         "extra_session": reminder_item(
             None,
